@@ -4,19 +4,22 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $products = Product::query()
             ->where('is_demo', false)
             ->with(['store.vendor', 'category'])
             ->orderByRaw("CASE status WHEN 'draft' THEN 0 WHEN 'active' THEN 1 ELSE 2 END")
             ->latest()
-            ->paginate(15);
+            ->paginate(PaginationSize::fromRequest($request))
+            ->withQueryString();
 
         return view('admin.products.index', compact('products'));
     }

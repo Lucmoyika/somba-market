@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
+use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,8 @@ class ProductController extends Controller
             ->whereHas('store.vendor', fn ($query) => $query->where('user_id', $request->user()->id))
             ->with(['store:id,name', 'category:id,name'])
             ->latest()
-            ->paginate(15);
+            ->paginate(PaginationSize::fromRequest($request))
+            ->withQueryString();
 
         return view('vendor.products.index', compact('products'));
     }

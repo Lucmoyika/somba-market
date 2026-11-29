@@ -4,19 +4,22 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Store;
+use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 
 class StoreController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $stores = Store::query()
             ->with('vendor.user:id,name,email')
             ->withCount('products')
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END")
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate(PaginationSize::fromRequest($request))
+            ->withQueryString();
 
         return view('admin.stores.index', compact('stores'));
     }

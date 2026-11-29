@@ -60,6 +60,9 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="border-t border-slate-200 px-6 py-4 dark:border-slate-800">
+                    <x-pagination :paginator="$roles" />
+                </div>
             </section>
         </div>
     </div>

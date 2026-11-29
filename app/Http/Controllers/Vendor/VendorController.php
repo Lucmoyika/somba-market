@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Vendor;
 use App\Http\Controllers\Controller;
 use App\Models\Vendor;
 use App\Services\VendorService;
+use App\Support\PaginationSize;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -40,7 +41,8 @@ class VendorController extends Controller
                 $query->where('status', $request->string('status')->toString());
             })
             ->latest()
-            ->paginate(10);
+            ->paginate(PaginationSize::fromRequest($request))
+            ->withQueryString();
 
         return view('vendors.index', compact('vendors'));
     }

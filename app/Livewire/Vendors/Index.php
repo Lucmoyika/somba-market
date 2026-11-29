@@ -4,12 +4,18 @@ namespace App\Livewire\Vendors;
 
 use App\Models\Vendor;
 use App\Services\VendorService;
+use App\Support\PaginationSize;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use WithPagination;
+
+    public int $perPage = 10;
+
     public string $search = '';
 
     public string $status = '';
@@ -35,6 +41,22 @@ class Index extends Component
         $this->resetForm();
     }
 
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatus(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedPerPage(): void
+    {
+        $this->validateOnly('perPage');
+        $this->resetPage();
+    }
+
     public function render()
     {
         Gate::authorize('viewAny', Vendor::class);
@@ -58,7 +80,8 @@ class Index extends Component
                 $query->where('status', $this->status);
             })
             ->latest()
-            ->paginate(10);
+            ->paginate($this->perPage)
+            ->withQueryString();
 
         return view('livewire.vendors.index', compact('vendors'));
     }
@@ -131,6 +154,7 @@ class Index extends Component
     protected function rules(): array
     {
         return [
+            'perPage' => ['required', 'integer', Rule::in(PaginationSize::OPTIONS)],
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', Rule::unique('vendors', 'slug')->ignore($this->editingId)],
             'description' => ['nullable', 'string'],

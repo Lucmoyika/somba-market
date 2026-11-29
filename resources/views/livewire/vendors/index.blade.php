@@ -145,6 +145,6 @@
             </table>
         </div>
 
-        <div class="mt-4">{{ $vendors->links() }}</div>
+        <div class="mt-4"><x-pagination :paginator="$vendors" livewire /></div>
     </div>
 </div>

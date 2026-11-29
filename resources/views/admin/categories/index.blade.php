@@ -72,9 +72,9 @@
                 </table>
             </div>
 
-            @if ($categories->hasPages())
-                <div class="border-t border-slate-100 px-5 py-4 dark:border-slate-800">{{ $categories->links() }}</div>
-            @endif
+            <div class="border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+                <x-pagination :paginator="$categories" />
+            </div>
         </section>
     </main>
 </x-app-layout>

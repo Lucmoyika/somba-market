@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,13 +20,16 @@ class RoleController extends Controller
 
     private const PLATFORM_PERMISSION_NAMES = ['admins.manage', 'roles.manage', 'permissions.manage', 'settings.manage'];
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $roles = Role::query()
             ->where('guard_name', 'web')
             ->withCount('permissions')
             ->orderBy('name')
-            ->get()
+            ->paginate(PaginationSize::fromRequest($request))
+            ->withQueryString();
+
+        $roles->getCollection()
             ->each(fn (Role $role) => $role->setAttribute('users_count', User::role($role)->count()));
 
         return view('super-admin.roles.index', compact('roles'));
@@ -65,7 +69,7 @@ class RoleController extends Controller
         return to_route('super-admin.roles.edit', $role)->with('status', __('Role created.'));
     }
 
-    public function edit(Role $role): View
+    public function edit(Request $request, Role $role): View
     {
         $this->ensureWebRole($role);
         abort_if($role->name === 'super_admin', 404);
@@ -73,7 +77,10 @@ class RoleController extends Controller
         return view('super-admin.roles.form', [
             'role' => $role->load('permissions'),
             'permissionGroups' => $this->permissionGroups(),
-            'members' => User::role($role)->orderBy('name')->paginate(10),
+            'members' => User::role($role)
+                ->orderBy('name')
+                ->paginate(PaginationSize::fromRequest($request))
+                ->withQueryString(),
         ]);
     }
 

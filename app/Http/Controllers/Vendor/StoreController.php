@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Store;
+use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ class StoreController extends Controller
             ->whereHas('vendor', fn ($query) => $query->where('user_id', $request->user()->id))
             ->withCount('products')
             ->latest()
-            ->paginate(15);
+            ->paginate(PaginationSize::fromRequest($request))
+            ->withQueryString();
 
         return view('vendor.stores.index', compact('stores'));
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,13 +12,14 @@ use Illuminate\Support\Str;
 
 class CategoryController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $categories = Category::query()
             ->withCount('products')
             ->with('parent:id,name')
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate(PaginationSize::fromRequest($request))
+            ->withQueryString();
 
         return view('admin.categories.index', compact('categories'));
     }

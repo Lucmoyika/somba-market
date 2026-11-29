@@ -75,7 +75,9 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="border-t border-slate-200 px-6 py-4 dark:border-slate-800">{{ $admins->links() }}</div>
+                <div class="border-t border-slate-200 px-6 py-4 dark:border-slate-800">
+                    <x-pagination :paginator="$admins" />
+                </div>
             </section>
         </div>
     </div>

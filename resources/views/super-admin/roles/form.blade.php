@@ -94,7 +94,7 @@
                             </tbody>
                         </table>
                     </div>
-                    {{ $members->links() }}
+                    <x-pagination :paginator="$members" />
                 </section>
             @endif
         </div>
