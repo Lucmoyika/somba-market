@@ -1,81 +1,3 @@
-@php
-    $categories = ['Tout', 'Alimentation', 'Mode', 'Maison', 'Électronique'];
-
-    $products = [
-        [
-            'name' => 'Panier de produits frais',
-            'category' => 'Alimentation',
-            'vendor' => 'Le Jardin du Marché',
-            'price' => 18500,
-            'image' => 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=85',
-            'alt' => 'Légumes frais et colorés',
-            'badge' => 'Produits frais',
-        ],
-        [
-            'name' => 'Café fraîchement moulu',
-            'category' => 'Alimentation',
-            'vendor' => 'Café du Congo',
-            'price' => 12000,
-            'image' => 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=900&q=85',
-            'alt' => 'Tasse de café fraîchement préparé',
-            'badge' => 'Sélection locale',
-        ],
-        [
-            'name' => 'Pain artisanal',
-            'category' => 'Alimentation',
-            'vendor' => 'La Bonne Fournée',
-            'price' => 4500,
-            'image' => 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85',
-            'alt' => 'Pain artisanal tout juste sorti du four',
-            'badge' => 'Fait du jour',
-        ],
-        [
-            'name' => 'Sac à dos urbain',
-            'category' => 'Mode',
-            'vendor' => 'Atelier Kin',
-            'price' => 32000,
-            'image' => 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=85',
-            'alt' => 'Sac à dos pour la ville',
-            'badge' => 'Nouveauté',
-        ],
-        [
-            'name' => 'Baskets du quotidien',
-            'category' => 'Mode',
-            'vendor' => 'Style & Vous',
-            'price' => 48000,
-            'image' => 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85',
-            'alt' => 'Baskets rouges',
-            'badge' => 'Populaire',
-        ],
-        [
-            'name' => 'Casque audio sans fil',
-            'category' => 'Électronique',
-            'vendor' => 'Tech Maison',
-            'price' => 67500,
-            'image' => 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85',
-            'alt' => 'Casque audio sans fil',
-            'badge' => 'Bon plan',
-        ],
-        [
-            'name' => 'Lampe de table',
-            'category' => 'Maison',
-            'vendor' => 'Maison & Déco',
-            'price' => 27000,
-            'image' => 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=85',
-            'alt' => 'Lampe de table pour la maison',
-            'badge' => 'Idée déco',
-        ],
-        [
-            'name' => 'Montre minimaliste',
-            'category' => 'Mode',
-            'vendor' => 'Atelier Kin',
-            'price' => 55000,
-            'image' => 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85',
-            'alt' => 'Montre-bracelet minimaliste',
-            'badge' => 'Coup de cœur',
-        ],
-    ];
-@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -276,16 +198,18 @@
                                         loading="lazy"
                                         class="h-56 w-full object-cover transition duration-500 group-hover:scale-105"
                                     >
-                                    <span class="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-indigo-700 shadow-sm">{{ $product['badge'] }}</span>
+                                    <span class="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-indigo-700 shadow-sm">{{ $product['is_demo'] ? 'Démo' : ($product['stock'] > 0 ? 'En stock' : 'Rupture') }}</span>
                                     <span class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-600">{{ $product['category'] }}</span>
                                 </div>
                                 <div class="p-4">
                                     <p class="text-xs font-medium text-slate-500">{{ $product['vendor'] }}</p>
                                     <h3 class="mt-1 truncate font-bold text-slate-900">{{ $product['name'] }}</h3>
                                     <div class="mt-4 flex items-center justify-between gap-3">
-                                        <p class="font-extrabold text-slate-950">{{ number_format($product['price'], 0, ',', ' ') }} <span class="text-sm font-semibold text-slate-500">FC</span></p>
-                                        @if (Route::has('register'))
-                                            <a href="{{ route('register') }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-600 hover:text-white" aria-label="Découvrir {{ $product['name'] }}">
+                                        <p class="font-extrabold text-slate-950">{{ number_format($product['price'], 2, ',', ' ') }} <span class="text-sm font-semibold text-slate-500">{{ $product['currency'] }}</span></p>
+                                        @if ($product['is_demo'])
+                                            <span class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-500">Exemple</span>
+                                        @else
+                                            <a href="{{ route('products.show', $product['slug']) }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-600 hover:text-white" aria-label="Découvrir {{ $product['name'] }}">
                                                 Découvrir
                                                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
                                             </a>
@@ -301,7 +225,9 @@
                         <p class="mt-1 text-sm text-slate-500">Essayez un autre mot-clé ou choisissez une autre catégorie.</p>
                     </div>
 
-                    <p class="mt-6 text-center text-xs text-slate-500">Catalogue de démonstration — ces exemples seront remplacés par les produits de la base de données.</p>
+                    @if ($hasDemoProducts)
+                        <p class="mt-6 text-center text-xs text-slate-500">Certains produits sont des exemples de démonstration et seront remplacés par les données des vendeurs.</p>
+                    @endif
                 </div>
             </section>
 
@@ -364,7 +290,7 @@
                     @endif
                 </div>
             </div>
-            <p class="border-t border-slate-100 py-4 text-center text-xs text-slate-400">© {{ date('Y') }} Somba Market. Catalogue de démonstration.</p>
+            <p class="border-t border-slate-100 py-4 text-center text-xs text-slate-400">© {{ date('Y') }} Somba Market. @if ($hasDemoProducts) Catalogue de démonstration. @endif</p>
         </footer>
     </body>
 </html>

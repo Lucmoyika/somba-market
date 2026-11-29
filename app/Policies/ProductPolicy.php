@@ -2,30 +2,42 @@
 
 namespace App\Policies;
 
+use App\Models\Product;
+use App\Models\Store;
+use App\Models\User;
+
 class ProductPolicy
 {
-    public function viewAny(\App\Models\User $user): bool
+    public function viewAny(User $user): bool
     {
         return $user->can('products.view');
     }
 
-    public function view(\App\Models\User $user, mixed $model = null): bool
+    public function view(User $user, Product $product): bool
     {
-        return $user->can('products.view');
+        return $user->hasRole('admin')
+            || ($user->can('products.view') && $product->store->vendor->user_id === $user->id);
     }
 
-    public function create(\App\Models\User $user): bool
+    public function create(User $user, ?Store $store = null): bool
     {
-        return $user->can('products.create');
+        if (! $user->can('products.create')) {
+            return false;
+        }
+
+        return $user->hasRole('admin')
+            || ($store !== null && $store->vendor->user_id === $user->id);
     }
 
-    public function update(\App\Models\User $user, mixed $model = null): bool
+    public function update(User $user, Product $product): bool
     {
-        return $user->can('products.update');
+        return $user->hasRole('admin')
+            || ($user->can('products.update') && $product->store->vendor->user_id === $user->id);
     }
 
-    public function delete(\App\Models\User $user, mixed $model = null): bool
+    public function delete(User $user, Product $product): bool
     {
-        return $user->can('products.delete');
+        return $user->hasRole('admin')
+            || ($user->can('products.delete') && $product->store->vendor->user_id === $user->id);
     }
 }

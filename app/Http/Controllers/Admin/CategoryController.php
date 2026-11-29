@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class CategoryController extends Controller
+{
+    public function index(): View
+    {
+        $categories = Category::query()
+            ->withCount('products')
+            ->with('parent:id,name')
+            ->orderBy('name')
+            ->paginate(15);
+
+        return view('admin.categories.index', compact('categories'));
+    }
+
+    public function create(): View
+    {
+        return view('admin.categories.create');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $validated['slug'] = $this->uniqueSlug($validated['name']);
+        Category::create($validated);
+
+        return redirect()
+            ->route('admin.categories.index')
+            ->with('success', 'La catégorie a été créée.');
+    }
+
+    public function edit(Category $category): View
+    {
+        return view('admin.categories.edit', compact('category'));
+    }
+
+    public function update(Request $request, Category $category): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $validated['slug'] = $this->uniqueSlug($validated['name'], $category);
+        $category->update($validated);
+
+        return redirect()
+            ->route('admin.categories.index')
+            ->with('success', 'La catégorie a été mise à jour.');
+    }
+
+    public function destroy(Category $category): RedirectResponse
+    {
+        if ($category->products()->exists()) {
+            return back()->withErrors([
+                'category' => 'Cette catégorie contient des produits. Désactivez-la au lieu de la supprimer.',
+            ]);
+        }
+
+        $category->delete();
+
+        return redirect()
+            ->route('admin.categories.index')
+            ->with('success', 'La catégorie a été supprimée.');
+    }
+
+    private function uniqueSlug(string $name, ?Category $category = null): string
+    {
+        $base = Str::slug($name) ?: Str::random(8);
+        $slug = $base;
+        $suffix = 2;
+
+        while (Category::query()
+            ->where('slug', $slug)
+            ->when($category, fn ($query) => $query->whereKeyNot($category->id))
+            ->exists()) {
+            $slug = $base.'-'.$suffix++;
+        }
+
+        return $slug;
+    }
+}

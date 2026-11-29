@@ -1,18 +1,21 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Delivery\DashboardController as DeliveryDashboardController;
 use App\Http\Controllers\Support\DashboardController as SupportDashboardController;
 use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
 use App\Http\Controllers\Vendor\VendorController;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [CatalogController::class, 'index'])->name('home');
+Route::get('/produits/{slug}', [CatalogController::class, 'show'])->name('products.show');
 
 Route::get('/locale/{locale}', function ($locale) {
     if (! in_array($locale, ['en', 'fr'], true)) {
@@ -38,7 +41,7 @@ Route::get('/_create-admin', function () {
     $roleClass = '\\Spatie\\Permission\\Models\\Role';
     $roleClass::firstOrCreate(['name' => 'admin']);
 
-    $userClass = App\Models\User::class;
+    $userClass = User::class;
     $user = $userClass::firstOrCreate(
         ['email' => 'admin@example.com'],
         ['name' => 'Admin', 'password' => bcrypt('secret')]
@@ -57,14 +60,14 @@ Route::get('/_view-dashboard-admin', function () {
         abort(403);
     }
 
-    $user = App\Models\User::where('email', 'admin@example.com')->first();
+    $user = User::where('email', 'admin@example.com')->first();
     if (! $user) {
         abort(404, 'Admin user not found');
     }
 
-    \Illuminate\Support\Facades\Auth::login($user);
+    Auth::login($user);
 
-    return view('dashboards.show');
+    return redirect()->route('admin.dashboard');
 });
 
 // Local helper to list seeded users and their roles
@@ -73,7 +76,7 @@ Route::get('/_seeded-users', function () {
         abort(403);
     }
 
-    $users = App\Models\User::with('roles')->get()->map(function ($u) {
+    $users = User::with('roles')->get()->map(function ($u) {
         return [
             'id' => $u->id,
             'name' => $u->name,
@@ -108,6 +111,7 @@ Route::middleware([
         ->middleware('role:admin')
         ->group(function () {
             Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+            Route::resource('categories', AdminCategoryController::class)->except('show');
         });
 
     Route::prefix('vendor')

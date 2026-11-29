@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8" />
@@ -82,6 +82,26 @@
         </style>
     </head>
 
+    @php
+        $dashboardUrl = match (true) {
+            Auth::user()->hasRole('admin') => route('admin.dashboard'),
+            Auth::user()->hasRole('vendor') => route('vendor.dashboard'),
+            Auth::user()->hasRole('customer') => route('customer.dashboard'),
+            Auth::user()->hasRole('delivery') => route('delivery.dashboard'),
+            Auth::user()->hasRole('support') => route('support.dashboard'),
+            default => route('dashboard'),
+        };
+
+        $workspaceLabel = match (true) {
+            Auth::user()->hasRole('admin') => 'Administration',
+            Auth::user()->hasRole('vendor') => 'Espace vendeur',
+            Auth::user()->hasRole('customer') => 'Espace client',
+            Auth::user()->hasRole('delivery') => 'Espace livreur',
+            Auth::user()->hasRole('support') => 'Espace support',
+            default => 'Mon espace',
+        };
+    @endphp
+
     <body class="min-h-screen sombra-surface text-slate-900 dark:text-slate-100 antialiased" x-data="{ sidebarOpen: false, darkMode: localStorage.getItem('theme') === 'dark' }" x-bind:class="{ 'dark': darkMode, 'light': !darkMode }" x-init="() => { $watch('darkMode', value => { document.documentElement.classList.toggle('dark', value); document.documentElement.classList.toggle('light', !value); if (document.body) { document.body.classList.toggle('dark', value); document.body.classList.toggle('light', !value); } localStorage.setItem('theme', value ? 'dark' : 'light'); }); if (darkMode) { document.documentElement.classList.add('dark'); document.documentElement.classList.remove('light'); if (document.body) { document.body.classList.add('dark'); document.body.classList.remove('light'); } } else { document.documentElement.classList.add('light'); document.documentElement.classList.remove('dark'); if (document.body) { document.body.classList.add('light'); document.body.classList.remove('dark'); } } }">
         <x-banner />
 
@@ -107,7 +127,7 @@
                         <div class="space-y-6">
                             <div class="space-y-1">
                                 <div class="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">{{ __('Navigation') }}</div>
-                                <x-nav-link href="{{ route('dashboard') }}" :active="request()->routeIs('dashboard')">
+                                <x-nav-link href="{{ $dashboardUrl }}" :active="request()->routeIs('dashboard', 'admin.dashboard', 'vendor.dashboard', 'customer.dashboard', 'delivery.dashboard', 'support.dashboard')">
                                     <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7m-9 2v9" />
@@ -115,6 +135,19 @@
                                     </span>
                                     {{ __('Dashboard') }}
                                 </x-nav-link>
+                                @if (Auth::user()->hasRole('admin'))
+                                    <x-nav-link href="{{ route('admin.categories.index') }}" :active="request()->routeIs('admin.categories.*')">
+                                        <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                                <path d="M4 5h16M4 12h16M4 19h16" />
+                                                <circle cx="7" cy="5" r="1" fill="currentColor" />
+                                                <circle cx="7" cy="12" r="1" fill="currentColor" />
+                                                <circle cx="7" cy="19" r="1" fill="currentColor" />
+                                            </svg>
+                                        </span>
+                                        Catégories
+                                    </x-nav-link>
+                                @endif
                                 @if(Auth::check() && (Auth::user()->hasRole('admin') || Auth::user()->hasRole('vendor')))
                                     @if(Route::has('vendors.index'))
                                         <x-nav-link href="{{ route('vendors.index') }}" :active="request()->routeIs('vendors.*')">
@@ -161,7 +194,7 @@
 
                             <div class="hidden md:block">
                                 <p class="text-sm font-semibold uppercase tracking-[0.24em] text-indigo-600">Somba Market</p>
-                                <h1 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ __('Admin Area') }}</h1>
+                                <h1 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ $workspaceLabel }}</h1>
                             </div>
                         </div>
 

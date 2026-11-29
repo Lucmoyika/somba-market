@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Store;
+use App\Models\User;
+use App\Models\Vendor;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Tests\TestCase;
+
+class CatalogTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Store $store;
+
+    private Category $category;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RolePermissionSeeder::class);
+
+        $vendorUser = User::factory()->create();
+        $vendorUser->assignRole('vendor');
+        $vendor = Vendor::factory()->create([
+            'user_id' => $vendorUser->id,
+            'status' => Vendor::STATUS_ACTIVE,
+        ]);
+        $this->store = Store::create([
+            'vendor_id' => $vendor->id,
+            'name' => 'Boutique réelle',
+            'slug' => 'boutique-reelle',
+            'status' => Store::STATUS_ACTIVE,
+        ]);
+        $this->category = Category::create([
+            'name' => 'Alimentation',
+            'slug' => 'alimentation',
+            'is_active' => true,
+        ]);
+
+        Product::create([
+            'store_id' => $this->store->id,
+            'category_id' => $this->category->id,
+            'name' => 'Produit réel',
+            'slug' => 'produit-reel',
+            'price' => 1000,
+            'currency' => 'CDF',
+            'stock' => 5,
+            'is_demo' => false,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+    }
+
+    public function test_a_published_product_has_a_public_detail_page(): void
+    {
+        $this->get(route('products.show', 'produit-reel'))
+            ->assertOk()
+            ->assertSee('Produit réel')
+            ->assertSee('Boutique réelle');
+    }
+
+    public function test_the_homepage_prefers_real_products_to_visual_demo_examples(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Produit réel')
+            ->assertDontSee('Panier de produits frais')
+            ->assertDontSee('Catalogue de démonstration');
+    }
+
+    public function test_draft_products_are_not_publicly_visible(): void
+    {
+        $product = Product::query()->where('slug', 'produit-reel')->firstOrFail();
+        $product->update(['status' => Product::STATUS_DRAFT]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('Produit réel');
+
+        $this->get(route('products.show', $product->slug))
+            ->assertNotFound();
+    }
+
+    public function test_a_vendor_can_only_manage_products_from_their_own_stores(): void
+    {
+        $ownerStore = $this->store;
+        $product = Product::query()->where('slug', 'produit-reel')->firstOrFail();
+
+        $otherVendorUser = User::factory()->create();
+        $otherVendorUser->assignRole('vendor');
+        Vendor::factory()->create([
+            'user_id' => $otherVendorUser->id,
+            'status' => Vendor::STATUS_ACTIVE,
+        ]);
+
+        $this->assertTrue(Gate::forUser($ownerStore->vendor->user)->allows('update', $ownerStore));
+        $this->assertFalse(Gate::forUser($otherVendorUser)->allows('update', $ownerStore));
+        $this->assertTrue(Gate::forUser($ownerStore->vendor->user)->allows('update', $product));
+        $this->assertFalse(Gate::forUser($otherVendorUser)->allows('update', $product));
+    }
+}
