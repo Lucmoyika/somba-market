@@ -5,8 +5,11 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\StoreController as AdminStoreController;
 use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Delivery\DashboardController as DeliveryDashboardController;
 use App\Http\Controllers\SuperAdmin\AdminController as SuperAdminAdminController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
@@ -24,6 +27,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'index'])->name('home');
 Route::get('/produits/{slug}', [CatalogController::class, 'show'])->name('products.show');
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+Route::post('/cart/items/{productId}', [CartController::class, 'store'])->whereNumber('productId')->name('cart.items.store');
+Route::patch('/cart/items/{productId}', [CartController::class, 'update'])->whereNumber('productId')->name('cart.items.update');
+Route::delete('/cart/items/{productId}', [CartController::class, 'destroy'])->whereNumber('productId')->name('cart.items.destroy');
 
 Route::get('/locale/{locale}', function ($locale) {
     if (! in_array($locale, ['en', 'fr'], true)) {
@@ -178,6 +185,21 @@ Route::middleware([
         ->middleware('role:customer')
         ->group(function () {
             Route::get('/dashboard', CustomerDashboardController::class)->name('dashboard');
+            Route::get('/orders', [CustomerOrderController::class, 'index'])
+                ->middleware('permission:orders.view')
+                ->name('orders.index');
+            Route::get('/orders/{order}', [CustomerOrderController::class, 'show'])
+                ->middleware('permission:orders.view')
+                ->name('orders.show');
+            Route::post('/orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])
+                ->middleware('permission:orders.cancel')
+                ->name('orders.cancel');
+            Route::get('/checkout', [CheckoutController::class, 'create'])
+                ->middleware('permission:orders.create')
+                ->name('checkout.create');
+            Route::post('/checkout', [CheckoutController::class, 'store'])
+                ->middleware('permission:orders.create')
+                ->name('checkout.store');
         });
 
     Route::prefix('delivery')

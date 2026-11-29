@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,5 +57,17 @@ class Product extends Model
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function scopeAvailableForPurchase(Builder $query): Builder
+    {
+        return $query
+            ->where('status', self::STATUS_ACTIVE)
+            ->where('is_demo', false)
+            ->whereHas('category', fn (Builder $categoryQuery) => $categoryQuery->where('is_active', true))
+            ->whereHas('store', function (Builder $storeQuery) {
+                $storeQuery->where('status', Store::STATUS_ACTIVE)
+                    ->whereHas('vendor', fn (Builder $vendorQuery) => $vendorQuery->where('status', Vendor::STATUS_ACTIVE));
+            });
     }
 }

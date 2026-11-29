@@ -20,6 +20,7 @@
                 </a>
                 <div class="flex items-center gap-4">
                     <a href="{{ route('home') }}#boutique" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">{{ __('Back to the shop') }}</a>
+                    <a href="{{ route('cart.index') }}" class="text-sm font-semibold text-slate-700 hover:text-indigo-700">{{ __('Cart') }} ({{ array_sum(array_map('intval', session('cart', []))) }})</a>
                     <div class="flex gap-1 rounded-xl border border-slate-200 px-2 py-2 text-xs font-bold">
                         <a href="{{ route('locale.switch', 'fr') }}" aria-label="{{ __('French') }}" class="{{ app()->getLocale() === 'fr' ? 'text-indigo-700' : 'text-slate-500' }}">FR</a>
                         <span class="text-slate-300">|</span>
@@ -58,12 +59,21 @@
                     <p class="mt-4 text-sm {{ $product->stock > 0 ? 'text-emerald-700' : 'text-rose-700' }}">
                         {{ $product->stock > 0 ? __('In stock') : __('Out of stock') }}
                     </p>
-                    <p class="mt-8 rounded-xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-6 text-indigo-900">
-                        {{ __('Cart and checkout will be available in a later update.') }}
-                        @if ($product->is_demo)
-                            {{ __('This product is part of the demo catalog.') }}
-                        @endif
-                    </p>
+                    @if ($product->stock > 0)
+                        <form method="POST" action="{{ route('cart.items.store', $product) }}" class="mt-6 flex flex-wrap items-end gap-3">
+                            @csrf
+                            <label class="text-sm font-semibold text-slate-700">
+                                {{ __('Quantity') }}
+                                <input type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="{{ $product->stock }}" required class="sombra-input mt-1 w-24 rounded-xl">
+                            </label>
+                            <button type="submit" class="sombra-btn-primary rounded-xl px-5 py-3">{{ __('Add to cart') }}</button>
+                        </form>
+                        @error('quantity')
+                            <p class="mt-2 text-sm font-medium text-rose-700">{{ $message }}</p>
+                        @enderror
+                    @else
+                        <p class="mt-6 rounded-xl bg-slate-100 p-4 text-sm text-slate-600">{{ __('This product is currently unavailable.') }}</p>
+                    @endif
                 </div>
             </div>
         </main>

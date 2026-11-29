@@ -96,6 +96,7 @@ class RolePermissionSeeder extends Seeder
                 'products.view',
                 'orders.view',
                 'orders.create',
+                'orders.cancel',
                 'reviews.view',
                 'reviews.manage',
             ],
@@ -122,6 +123,10 @@ class RolePermissionSeeder extends Seeder
 
             if ($roleName === 'super_admin' || $role->wasRecentlyCreated) {
                 $role->syncPermissions($permissionNames);
+            }
+
+            if ($roleName === 'customer') {
+                $role->givePermissionTo('orders.cancel');
             }
         }
 

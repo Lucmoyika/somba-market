@@ -10,13 +10,7 @@ class CatalogController extends Controller
     public function index(): View
     {
         $products = Product::query()
-            ->where('status', Product::STATUS_ACTIVE)
-            ->where('is_demo', false)
-            ->whereHas('category', fn ($query) => $query->where('is_active', true))
-            ->whereHas('store', function ($query) {
-                $query->where('status', 'active')
-                    ->whereHas('vendor', fn ($vendorQuery) => $vendorQuery->where('status', 'active'));
-            })
+            ->availableForPurchase()
             ->with(['category:id,name', 'store:id,name'])
             ->latest()
             ->take(8)
@@ -158,13 +152,7 @@ class CatalogController extends Controller
     {
         $product = Product::query()
             ->where('slug', $slug)
-            ->where('status', Product::STATUS_ACTIVE)
-            ->where('is_demo', false)
-            ->whereHas('category', fn ($query) => $query->where('is_active', true))
-            ->whereHas('store', function ($query) {
-                $query->where('status', 'active')
-                    ->whereHas('vendor', fn ($vendorQuery) => $vendorQuery->where('status', 'active'));
-            })
+            ->availableForPurchase()
             ->with(['category:id,name', 'store:id,name,description,city'])
             ->firstOrFail();
 

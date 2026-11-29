@@ -23,7 +23,9 @@ php artisan somba:promote-super-admin owner@example.com
 
 The promotion command asks for confirmation, requires an existing account, and replaces that account's current roles. It never sets or prints a password. Demo accounts are only created in local and testing environments.
 
-The super-admin workspace also allows managing application roles, assigning their available permissions, assigning roles to existing accounts, and editing platform identity/contact details, default currency (`CDF` or `USD`), and the commission rate. The commission rate is stored for the future order workflow and is not applied to sales yet. Changing the default currency affects newly created products only; existing product prices are not converted.
+The super-admin workspace also allows managing application roles, assigning their available permissions, assigning roles to existing accounts, and editing platform identity/contact details, default currency (`CDF` or `USD`), and the commission rate. The commission rate is stored but is not applied to sales. Changing the default currency affects newly created products only; existing product prices are not converted.
+
+The first customer checkout uses real, published products and a session-backed cart. Checkout requires a customer account and creates one order per store, preserving the product names and prices at purchase time. Stock is reserved when the order is placed and restored if the customer cancels while it is still pending. Delivery name, phone, and address are recorded on each store order. This initial flow does not collect online payment, delivery fees, or platform commission; the seller follows up about payment and delivery. A single store order cannot mix currencies.
 
 ## About Laravel
 

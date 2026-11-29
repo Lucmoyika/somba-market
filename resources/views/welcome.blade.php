@@ -36,6 +36,10 @@
                     @if (Route::has('register'))
                         <a href="{{ route('register') }}" class="sombra-btn-primary rounded-xl px-4 py-2.5">{{ __('Create account') }}</a>
                     @endif
+                    <a href="{{ route('cart.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700" aria-label="{{ __('Cart') }} ({{ array_sum(array_map('intval', session('cart', []))) }})">
+                        {{ __('Cart') }}
+                        <span class="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-100 px-1 text-xs font-bold text-indigo-700">{{ array_sum(array_map('intval', session('cart', []))) }}</span>
+                    </a>
                     <div class="flex gap-1 rounded-xl border border-slate-200 px-2 py-2 text-xs font-bold">
                         <a href="{{ route('locale.switch', 'fr') }}" aria-label="{{ __('French') }}" class="{{ app()->getLocale() === 'fr' ? 'text-indigo-700' : 'text-slate-500' }}">FR</a>
                         <span class="text-slate-300">|</span>

@@ -137,6 +137,11 @@
                                     </span>
                                     {{ __('Dashboard') }}
                                 </x-nav-link>
+                                @if (Auth::user()->can('orders.view'))
+                                    <x-nav-link href="{{ route('customer.orders.index') }}" :active="request()->routeIs('customer.orders.*')">
+                                        {{ __('My orders') }}
+                                    </x-nav-link>
+                                @endif
                                 @if (Auth::user()->can('admins.manage'))
                                     <x-nav-link href="{{ route('super-admin.admins.index') }}" :active="request()->routeIs('super-admin.admins.*')">
                                         {{ __('Manage administrators') }}
