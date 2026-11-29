@@ -29,10 +29,12 @@ class RolePermissionSeeder extends Seeder
             'stores.create',
             'stores.update',
             'stores.delete',
+            'stores.moderate',
             'products.view',
             'products.create',
             'products.update',
             'products.delete',
+            'products.moderate',
             'orders.view',
             'orders.create',
             'orders.update',
@@ -46,10 +48,15 @@ class RolePermissionSeeder extends Seeder
             'payments.manage',
             'reviews.view',
             'reviews.manage',
+            'catalog.categories.manage',
+            'admins.manage',
+            'roles.manage',
+            'permissions.manage',
+            'settings.manage',
         ];
 
-        foreach ($permissions as $permission) {
-            Permission::findOrCreate($permission, 'web');
+        foreach ($permissions as $permissionName) {
+            Permission::findOrCreate($permissionName, 'web');
         }
 
         $allPermissions = Permission::query()
@@ -57,7 +64,20 @@ class RolePermissionSeeder extends Seeder
             ->get();
 
         $roles = [
-            'admin' => $allPermissions->pluck('name')->all(),
+            'admin' => [
+                'vendors.view',
+                'vendors.create',
+                'vendors.update',
+                'vendors.delete',
+                'stores.view',
+                'stores.update',
+                'products.view',
+                'products.update',
+                'stores.moderate',
+                'products.moderate',
+                'catalog.categories.manage',
+            ],
+            'super_admin' => $allPermissions->pluck('name')->all(),
             'vendor' => [
                 'stores.view',
                 'stores.create',
@@ -95,8 +115,14 @@ class RolePermissionSeeder extends Seeder
         ];
 
         foreach ($roles as $roleName => $permissionNames) {
-            $role = Role::findOrCreate($roleName, 'web');
-            $role->syncPermissions($permissionNames);
+            $role = Role::firstOrCreate([
+                'name' => $roleName,
+                'guard_name' => 'web',
+            ]);
+
+            if ($roleName === 'super_admin' || $role->wasRecentlyCreated) {
+                $role->syncPermissions($permissionNames);
+            }
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

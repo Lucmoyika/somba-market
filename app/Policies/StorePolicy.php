@@ -14,25 +14,29 @@ class StorePolicy
 
     public function view(User $user, Store $store): bool
     {
-        return $user->hasRole('admin')
-            || ($user->can('stores.view') && $store->vendor->user_id === $user->id);
+        return $user->hasRole('super_admin')
+            || ($user->can('stores.view')
+                && (! $user->hasRole('vendor') || $store->vendor->user_id === $user->id));
     }
 
     public function create(User $user): bool
     {
-        return $user->can('stores.create')
-            && ($user->hasRole('admin') || $user->vendor()->exists());
+        return $user->hasRole('super_admin')
+            || ($user->can('stores.create')
+                && (! $user->hasRole('vendor') || $user->vendor()->exists()));
     }
 
     public function update(User $user, Store $store): bool
     {
-        return $user->hasRole('admin')
-            || ($user->can('stores.update') && $store->vendor->user_id === $user->id);
+        return $user->hasRole('super_admin')
+            || ($user->can('stores.update')
+                && (! $user->hasRole('vendor') || $store->vendor->user_id === $user->id));
     }
 
     public function delete(User $user, Store $store): bool
     {
-        return $user->hasRole('admin')
-            || ($user->can('stores.delete') && $store->vendor->user_id === $user->id);
+        return $user->hasRole('super_admin')
+            || ($user->can('stores.delete')
+                && (! $user->hasRole('vendor') || $store->vendor->user_id === $user->id));
     }
 }

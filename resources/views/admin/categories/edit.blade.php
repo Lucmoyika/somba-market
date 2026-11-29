@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Administration</p>
-            <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">Modifier {{ $category->name }}</h1>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">{{ __('Administration') }}</p>
+            <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">{{ __('Modifier :name', ['name' => $category->name]) }}</h1>
         </div>
     </x-slot>
 
@@ -11,7 +11,7 @@
             <form method="POST" action="{{ route('admin.categories.update', $category) }}">
                 @csrf
                 @method('PUT')
-                @include('admin.categories.form', ['submitLabel' => 'Enregistrer les modifications'])
+                @include('admin.categories.form', ['submitLabel' => __('Enregistrer les modifications')])
             </form>
         </section>
     </main>

@@ -1,0 +1,243 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Store;
+use App\Models\User;
+use App\Models\Vendor;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class VendorCatalogManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RolePermissionSeeder::class);
+    }
+
+    public function test_vendor_can_create_and_update_owned_stores_for_admin_review(): void
+    {
+        [$user, $vendor] = $this->makeVendor();
+
+        $this->actingAs($user)
+            ->post(route('vendor.stores.store'), [
+                'name' => 'Marché de Goma',
+                'description' => 'Produits locaux.',
+                'city' => 'Goma',
+            ])
+            ->assertRedirect(route('vendor.stores.index'));
+
+        $store = $vendor->stores()->where('name', 'Marché de Goma')->firstOrFail();
+        $this->assertSame(Store::STATUS_PENDING, $store->status);
+        $this->assertSame('marche-de-goma', $store->slug);
+
+        $store->update(['status' => Store::STATUS_ACTIVE]);
+
+        $this->actingAs($user)
+            ->put(route('vendor.stores.update', $store), [
+                'name' => 'Marché central',
+                'city' => 'Goma',
+                'status' => Store::STATUS_ACTIVE,
+            ])
+            ->assertRedirect(route('vendor.stores.index'));
+
+        $this->assertDatabaseHas('stores', [
+            'id' => $store->id,
+            'name' => 'Marché central',
+            'status' => Store::STATUS_PENDING,
+        ]);
+    }
+
+    public function test_vendor_can_only_see_and_manage_own_stores_and_products(): void
+    {
+        [$user] = $this->makeVendor();
+        [, $otherVendor] = $this->makeVendor();
+        $otherStore = $otherVendor->stores()->create([
+            'name' => 'Other store',
+            'slug' => 'other-store',
+            'status' => Store::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('vendor.stores.index'))
+            ->assertOk()
+            ->assertDontSee('Other store');
+
+        $this->put(route('vendor.stores.update', $otherStore), [
+            'name' => 'Changed by another vendor',
+        ])->assertForbidden();
+
+        $category = $this->makeCategory();
+        $product = $otherStore->products()->create([
+            'category_id' => $category->id,
+            'name' => 'Other product',
+            'slug' => 'other-product',
+            'price' => 1000,
+            'currency' => 'CDF',
+            'stock' => 1,
+            'status' => Product::STATUS_DRAFT,
+        ]);
+
+        $this->get(route('vendor.products.index'))
+            ->assertOk()
+            ->assertDontSee('Other product');
+
+        $this->get(route('vendor.products.edit', $product))->assertForbidden();
+    }
+
+    public function test_vendor_can_create_products_only_for_owned_stores_as_drafts(): void
+    {
+        [$user, $vendor] = $this->makeVendor();
+        $store = $vendor->stores()->create([
+            'name' => 'Boutique de Goma',
+            'slug' => 'boutique-de-goma',
+            'status' => Store::STATUS_ACTIVE,
+        ]);
+        $category = $this->makeCategory();
+
+        $this->actingAs($user)
+            ->post(route('vendor.products.store'), [
+                'store_id' => $store->id,
+                'category_id' => $category->id,
+                'name' => 'Haricots rouges',
+                'price' => 2500,
+                'stock' => 12,
+                'status' => Product::STATUS_ACTIVE,
+                'is_demo' => true,
+            ])
+            ->assertRedirect(route('vendor.products.index'));
+
+        $product = Product::query()->where('name', 'Haricots rouges')->firstOrFail();
+        $this->assertSame(Product::STATUS_DRAFT, $product->status);
+        $this->assertFalse($product->is_demo);
+        $this->assertSame('CDF', $product->currency);
+
+        [, $otherVendor] = $this->makeVendor();
+        $otherStore = $otherVendor->stores()->create([
+            'name' => 'Autre boutique',
+            'slug' => 'autre-boutique',
+            'status' => Store::STATUS_ACTIVE,
+        ]);
+
+        $this->post(route('vendor.products.store'), [
+            'store_id' => $otherStore->id,
+            'category_id' => $category->id,
+            'name' => 'Intrusion',
+            'price' => 1000,
+            'stock' => 1,
+        ])->assertNotFound();
+    }
+
+    public function test_vendor_without_stores_can_open_product_form_and_validation_is_localized(): void
+    {
+        [$user] = $this->makeVendor();
+
+        $this->actingAs($user)
+            ->get(route('vendor.products.create'))
+            ->assertOk()
+            ->assertSee('Créez une boutique avant d’ajouter des produits.');
+
+        $this->withSession(['locale' => 'fr'])
+            ->post(route('vendor.stores.store'), [])
+            ->assertSessionHasErrors(['name']);
+
+        $this->get(route('vendor.stores.create'))
+            ->assertOk()
+            ->assertSee('Le champ nom est obligatoire.');
+    }
+
+    public function test_editing_a_published_product_returns_it_to_draft_for_review(): void
+    {
+        [$user, $vendor] = $this->makeVendor();
+        $store = $vendor->stores()->create([
+            'name' => 'Boutique de Goma',
+            'slug' => 'boutique-de-goma',
+            'status' => Store::STATUS_ACTIVE,
+        ]);
+        $category = $this->makeCategory();
+        $product = $store->products()->create([
+            'category_id' => $category->id,
+            'name' => 'Produit publié',
+            'slug' => 'produit-publie',
+            'price' => 1000,
+            'currency' => 'CDF',
+            'stock' => 5,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user)
+            ->put(route('vendor.products.update', $product), [
+                'category_id' => $category->id,
+                'name' => 'Produit modifié',
+                'price' => 1200,
+                'stock' => 4,
+                'status' => Product::STATUS_ACTIVE,
+            ])
+            ->assertRedirect(route('vendor.products.index'));
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'name' => 'Produit modifié',
+            'status' => Product::STATUS_DRAFT,
+        ]);
+    }
+
+    public function test_vendor_dashboard_and_catalog_pages_support_french_and_english(): void
+    {
+        [$user] = $this->makeVendor();
+
+        $this->actingAs($user)
+            ->withSession(['locale' => 'fr'])
+            ->get(route('vendor.dashboard'))
+            ->assertOk()
+            ->assertSee('Vue d’ensemble de votre activité')
+            ->assertSee('Gérez vos boutiques et vos produits');
+
+        $this->withSession(['locale' => 'en'])
+            ->get(route('vendor.dashboard'))
+            ->assertOk()
+            ->assertSee('Your store overview')
+            ->assertSee('Manage your stores and products');
+    }
+
+    public function test_customers_cannot_open_vendor_catalog_routes(): void
+    {
+        $customer = User::factory()->create();
+        $customer->assignRole('customer');
+
+        $this->actingAs($customer)
+            ->get(route('vendor.stores.index'))
+            ->assertForbidden();
+
+        $this->get(route('vendor.products.index'))
+            ->assertForbidden();
+    }
+
+    private function makeVendor(): array
+    {
+        $user = User::factory()->create();
+        $user->assignRole('vendor');
+        $vendor = Vendor::factory()->create([
+            'user_id' => $user->id,
+            'status' => Vendor::STATUS_ACTIVE,
+        ]);
+
+        return [$user, $vendor];
+    }
+
+    private function makeCategory(): Category
+    {
+        return Category::create([
+            'name' => 'Alimentation',
+            'slug' => 'alimentation',
+            'is_active' => true,
+        ]);
+    }
+}

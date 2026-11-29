@@ -40,7 +40,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', 'La catégorie a été créée.');
+            ->with('success', __('La catégorie a été créée.'));
     }
 
     public function edit(Category $category): View
@@ -61,14 +61,14 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', 'La catégorie a été mise à jour.');
+            ->with('success', __('La catégorie a été mise à jour.'));
     }
 
     public function destroy(Category $category): RedirectResponse
     {
         if ($category->products()->exists()) {
             return back()->withErrors([
-                'category' => 'Cette catégorie contient des produits. Désactivez-la au lieu de la supprimer.',
+                'category' => __('Cette catégorie contient des produits. Désactivez-la au lieu de la supprimer.'),
             ]);
         }
 
@@ -76,7 +76,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', 'La catégorie a été supprimée.');
+            ->with('success', __('La catégorie a été supprimée.'));
     }
 
     private function uniqueSlug(string $name, ?Category $category = null): string

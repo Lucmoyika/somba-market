@@ -16,7 +16,7 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
 
-                    @if (Auth::check() && (Auth::user()->hasRole('admin') || Auth::user()->hasRole('vendor')))
+                    @if (Auth::check() && (Auth::user()->can('vendors.view') || Auth::user()->hasRole('vendor')))
                         <x-nav-link href="{{ route('vendors.index') }}" :active="request()->routeIs('vendors.*')">
                             {{ __('Vendors') }}
                         </x-nav-link>
@@ -149,7 +149,7 @@
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
 
-            @if (Auth::check() && (Auth::user()->hasRole('admin') || Auth::user()->hasRole('vendor')))
+            @if (Auth::check() && (Auth::user()->can('vendors.view') || Auth::user()->hasRole('vendor')))
                 <x-responsive-nav-link href="{{ route('vendors.index') }}" :active="request()->routeIs('vendors.*')">
                     {{ __('Vendors') }}
                 </x-responsive-nav-link>

@@ -15,29 +15,33 @@ class ProductPolicy
 
     public function view(User $user, Product $product): bool
     {
-        return $user->hasRole('admin')
-            || ($user->can('products.view') && $product->store->vendor->user_id === $user->id);
+        return $user->hasRole('super_admin')
+            || ($user->can('products.view')
+                && (! $user->hasRole('vendor') || $product->store->vendor->user_id === $user->id));
     }
 
     public function create(User $user, ?Store $store = null): bool
     {
-        if (! $user->can('products.create')) {
-            return false;
+        if ($user->hasRole('super_admin')) {
+            return true;
         }
 
-        return $user->hasRole('admin')
-            || ($store !== null && $store->vendor->user_id === $user->id);
+        return $user->can('products.create')
+            && (! $user->hasRole('vendor')
+                || ($user->vendor()->exists() && ($store === null || $store->vendor->user_id === $user->id)));
     }
 
     public function update(User $user, Product $product): bool
     {
-        return $user->hasRole('admin')
-            || ($user->can('products.update') && $product->store->vendor->user_id === $user->id);
+        return $user->hasRole('super_admin')
+            || ($user->can('products.update')
+                && (! $user->hasRole('vendor') || $product->store->vendor->user_id === $user->id));
     }
 
     public function delete(User $user, Product $product): bool
     {
-        return $user->hasRole('admin')
-            || ($user->can('products.delete') && $product->store->vendor->user_id === $user->id);
+        return $user->hasRole('super_admin')
+            || ($user->can('products.delete')
+                && (! $user->hasRole('vendor') || $product->store->vendor->user_id === $user->id));
     }
 }

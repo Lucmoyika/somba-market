@@ -2,11 +2,11 @@
     <x-slot name="header">
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Administration</p>
-                <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">Catégories</h1>
-                <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Gérez le classement des produits du catalogue.</p>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">{{ __('Administration') }}</p>
+                <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">{{ __('Catégories') }}</h1>
+                <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ __('Gérez le classement des produits du catalogue.') }}</p>
             </div>
-            <a href="{{ route('admin.categories.create') }}" class="sombra-btn-primary rounded-xl">Ajouter une catégorie</a>
+            <a href="{{ route('admin.categories.create') }}" class="sombra-btn-primary rounded-xl">{{ __('Ajouter une catégorie') }}</a>
         </div>
     </x-slot>
 
@@ -28,10 +28,10 @@
                 <table class="min-w-full divide-y divide-slate-200 text-left dark:divide-slate-700">
                     <thead class="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-900 dark:text-slate-400">
                         <tr>
-                            <th scope="col" class="px-5 py-4">Catégorie</th>
-                            <th scope="col" class="px-5 py-4">Produits</th>
-                            <th scope="col" class="px-5 py-4">Statut</th>
-                            <th scope="col" class="px-5 py-4 text-right">Actions</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Catégorie') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Produits') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Statut') }}</th>
+                            <th scope="col" class="px-5 py-4 text-right">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -44,17 +44,17 @@
                                 <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">{{ $category->products_count }}</td>
                                 <td class="px-5 py-4">
                                     <span class="rounded-full px-3 py-1 text-xs font-bold {{ $category->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">
-                                        {{ $category->is_active ? 'Active' : 'Inactive' }}
+                                        {{ $category->is_active ? __('Category active') : __('Category inactive') }}
                                     </span>
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
-                                        <a href="{{ route('admin.categories.edit', $category) }}" class="text-indigo-600 hover:text-indigo-800">Modifier</a>
+                                        <a href="{{ route('admin.categories.edit', $category) }}" class="text-indigo-600 hover:text-indigo-800">{{ __('Modifier') }}</a>
                                         @if ($category->products_count === 0)
-                                            <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" onsubmit="return confirm('Supprimer cette catégorie ?')">
+                                            <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" onsubmit="return confirm(@js(__('Supprimer cette catégorie ?')))">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="text-rose-600 hover:text-rose-800">Supprimer</button>
+                                                <button type="submit" class="text-rose-600 hover:text-rose-800">{{ __('Supprimer') }}</button>
                                             </form>
                                         @endif
                                     </div>
@@ -63,8 +63,8 @@
                         @empty
                             <tr>
                                 <td colspan="4" class="px-5 py-14 text-center">
-                                    <p class="font-bold text-slate-900 dark:text-white">Aucune catégorie</p>
-                                    <p class="mt-1 text-sm text-slate-500">Créez une catégorie pour organiser les produits.</p>
+                                    <p class="font-bold text-slate-900 dark:text-white">{{ __('Aucune catégorie') }}</p>
+                                    <p class="mt-1 text-sm text-slate-500">{{ __('Créez une catégorie pour organiser les produits.') }}</p>
                                 </td>
                             </tr>
                         @endforelse

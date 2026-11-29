@@ -24,7 +24,7 @@ class VendorController extends Controller
         $user = $request->user();
 
         $vendors = Vendor::query()
-            ->when($user && $user->hasRole('vendor') && ! $user->hasRole('admin'), function ($query) use ($user) {
+            ->when($user && $user->hasRole('vendor') && ! $user->hasAnyRole(['admin', 'super_admin']), function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
             ->when($request->filled('search'), function ($query) use ($request) {

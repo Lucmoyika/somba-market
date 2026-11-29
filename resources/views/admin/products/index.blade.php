@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Administration</p>
-            <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">Produits</h1>
-            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Contrôlez les produits réels soumis au catalogue public.</p>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">{{ __('Administration') }}</p>
+            <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">{{ __('Produits') }}</h1>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ __('Contrôlez les produits réels soumis au catalogue public.') }}</p>
         </div>
     </x-slot>
 
@@ -25,12 +25,12 @@
                 <table class="min-w-full divide-y divide-slate-200 text-left dark:divide-slate-700">
                     <thead class="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-900 dark:text-slate-400">
                         <tr>
-                            <th scope="col" class="px-5 py-4">Produit</th>
-                            <th scope="col" class="px-5 py-4">Boutique</th>
-                            <th scope="col" class="px-5 py-4">Catégorie</th>
-                            <th scope="col" class="px-5 py-4">Prix</th>
-                            <th scope="col" class="px-5 py-4">Statut</th>
-                            <th scope="col" class="px-5 py-4 text-right">Actions</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Product') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Boutiques') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Catégorie') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Price') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Statut') }}</th>
+                            <th scope="col" class="px-5 py-4 text-right">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -38,7 +38,7 @@
                             <tr>
                                 <td class="px-5 py-4">
                                     <p class="font-bold text-slate-900 dark:text-white">{{ $product->name }}</p>
-                                    <p class="mt-1 text-xs text-slate-500">Stock : {{ $product->stock }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">{{ __('Stock : :count', ['count' => $product->stock]) }}</p>
                                 </td>
                                 <td class="px-5 py-4">
                                     <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ $product->store->name }}</p>
@@ -50,24 +50,26 @@
                                 </td>
                                 <td class="px-5 py-4">
                                     <span class="rounded-full px-3 py-1 text-xs font-bold {{ $product->status === 'active' ? 'bg-emerald-50 text-emerald-700' : ($product->status === 'draft' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600') }}">
-                                        {{ match ($product->status) { 'active' => 'Publié', 'draft' => 'Brouillon', 'archived' => 'Archivé', default => $product->status } }}
+                                        {{ __(match ($product->status) { 'active' => 'Publié', 'draft' => 'Brouillon', 'archived' => 'Archivé', default => $product->status }) }}
                                     </span>
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
-                                        @if ($product->status !== 'active')
-                                            <form method="POST" action="{{ route('admin.products.activate', $product) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="text-emerald-700 hover:text-emerald-900">Publier</button>
-                                            </form>
-                                        @endif
-                                        @if ($product->status !== 'archived')
-                                            <form method="POST" action="{{ route('admin.products.archive', $product) }}" onsubmit="return confirm('Archiver ce produit ?')">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="text-rose-600 hover:text-rose-800">Archiver</button>
-                                            </form>
+                                        @if (Auth::user()->can('products.moderate'))
+                                            @if ($product->status !== 'active')
+                                                <form method="POST" action="{{ route('admin.products.activate', $product) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="text-emerald-700 hover:text-emerald-900">{{ __('Publier') }}</button>
+                                                </form>
+                                            @endif
+                                            @if ($product->status !== 'archived')
+                                                <form method="POST" action="{{ route('admin.products.archive', $product) }}" onsubmit="return confirm(@js(__('Archiver ce produit ?')))">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="text-rose-600 hover:text-rose-800">{{ __('Archiver') }}</button>
+                                                </form>
+                                            @endif
                                         @endif
                                     </div>
                                 </td>
@@ -75,8 +77,8 @@
                         @empty
                             <tr>
                                 <td colspan="6" class="px-5 py-14 text-center">
-                                    <p class="font-bold text-slate-900 dark:text-white">Aucun produit réel enregistré</p>
-                                    <p class="mt-1 text-sm text-slate-500">Les exemples de la page d’accueil ne sont pas inclus dans cette liste.</p>
+                                    <p class="font-bold text-slate-900 dark:text-white">{{ __('Aucun produit réel enregistré') }}</p>
+                                    <p class="mt-1 text-sm text-slate-500">{{ __('Les exemples de la page d’accueil ne sont pas inclus dans cette liste.') }}</p>
                                 </td>
                             </tr>
                         @endforelse

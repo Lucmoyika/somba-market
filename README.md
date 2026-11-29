@@ -7,6 +7,24 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Somba Market access roles
+
+- `super_admin` represents the platform owner. This role has a separate dashboard and can grant or remove operational administrator access.
+- `admin` handles day-to-day marketplace operations, including catalog moderation. It cannot access the super-admin area.
+- `vendor`, `customer`, `delivery`, and `support` use their own role-specific workspaces.
+
+Seed the application roles and permissions, then promote an existing account to platform owner:
+
+```bash
+php artisan migrate
+php artisan db:seed --class=RolePermissionSeeder
+php artisan somba:promote-super-admin owner@example.com
+```
+
+The promotion command asks for confirmation, requires an existing account, and replaces that account's current roles. It never sets or prints a password. Demo accounts are only created in local and testing environments.
+
+The super-admin workspace also allows managing application roles, assigning their available permissions, assigning roles to existing accounts, and editing platform identity/contact details, default currency (`CDF` or `USD`), and the commission rate. The commission rate is stored for the future order workflow and is not applied to sales yet. Changing the default currency affects newly created products only; existing product prices are not converted.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

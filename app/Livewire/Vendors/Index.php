@@ -42,7 +42,7 @@ class Index extends Component
         $user = auth()->user();
 
         $vendors = Vendor::query()
-            ->when($user && $user->hasRole('vendor') && ! $user->hasRole('admin'), function ($query) use ($user) {
+            ->when($user && $user->hasRole('vendor') && ! $user->hasAnyRole(['admin', 'super_admin']), function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
             ->when($this->search !== '', function ($query) {

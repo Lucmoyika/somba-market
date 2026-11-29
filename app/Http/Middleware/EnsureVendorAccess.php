@@ -18,7 +18,7 @@ class EnsureVendorAccess
             abort(403);
         }
 
-        if ($user->hasRole('admin')) {
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
             return $next($request);
         }
 

@@ -15,13 +15,16 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(RolePermissionSeeder::class);
-        $this->call(VendorDemoSeeder::class);
 
-        User::firstOrCreate([
-            'email' => 'test@example.com',
-        ], [
-            'name' => 'Test User',
-            'password' => Hash::make('password'),
-        ]);
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(VendorDemoSeeder::class);
+
+            User::firstOrCreate([
+                'email' => 'test@example.com',
+            ], [
+                'name' => 'Test User',
+                'password' => Hash::make('password'),
+            ]);
+        }
     }
 }

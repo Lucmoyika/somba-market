@@ -148,6 +148,31 @@ class AdminCatalogModerationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_admin_catalog_screens_are_translated_in_french_and_english(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)
+            ->withSession(['locale' => 'fr'])
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Vue d’ensemble')
+            ->assertSee('Gestion du catalogue');
+
+        $this->withSession(['locale' => 'en'])
+            ->get(route('admin.stores.index'))
+            ->assertOk()
+            ->assertSee('Stores')
+            ->assertSee('Review stores before making them visible in the marketplace.');
+
+        $this->withSession(['locale' => 'fr'])
+            ->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSee('Produits')
+            ->assertSee('Contrôlez les produits réels soumis au catalogue public.');
+    }
+
     private function makeStore(string $vendorStatus, string $storeStatus): Store
     {
         $vendor = Vendor::factory()->create(['status' => $vendorStatus]);

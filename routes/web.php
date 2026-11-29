@@ -8,8 +8,14 @@ use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Delivery\DashboardController as DeliveryDashboardController;
+use App\Http\Controllers\SuperAdmin\AdminController as SuperAdminAdminController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
+use App\Http\Controllers\SuperAdmin\SettingsController as SuperAdminSettingsController;
 use App\Http\Controllers\Support\DashboardController as SupportDashboardController;
 use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
+use App\Http\Controllers\Vendor\ProductController as VendorProductController;
+use App\Http\Controllers\Vendor\StoreController as VendorStoreController;
 use App\Http\Controllers\Vendor\VendorController;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -99,7 +105,8 @@ Route::middleware([
         $user = $request->user();
 
         return match (true) {
-            $user?->hasRole('admin') => redirect()->route('admin.dashboard'),
+            $user?->hasRole('super_admin') => redirect()->route('super-admin.dashboard'),
+            $user?->hasRole('admin') && $user?->can('vendors.view') => redirect()->route('admin.dashboard'),
             $user?->hasRole('vendor') => redirect()->route('vendor.dashboard'),
             $user?->hasRole('customer') => redirect()->route('customer.dashboard'),
             $user?->hasRole('delivery') => redirect()->route('delivery.dashboard'),
@@ -110,16 +117,40 @@ Route::middleware([
 
     Route::prefix('admin')
         ->name('admin.')
-        ->middleware('role:admin')
         ->group(function () {
-            Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
-            Route::resource('categories', AdminCategoryController::class)->except('show');
-            Route::get('/stores', [AdminStoreController::class, 'index'])->name('stores.index');
-            Route::patch('/stores/{store}/activate', [AdminStoreController::class, 'activate'])->name('stores.activate');
-            Route::patch('/stores/{store}/suspend', [AdminStoreController::class, 'suspend'])->name('stores.suspend');
-            Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
-            Route::patch('/products/{product}/activate', [AdminProductController::class, 'activate'])->name('products.activate');
-            Route::patch('/products/{product}/archive', [AdminProductController::class, 'archive'])->name('products.archive');
+            Route::get('/dashboard', AdminDashboardController::class)->middleware('permission:vendors.view')->name('dashboard');
+            Route::resource('categories', AdminCategoryController::class)->except('show')->middleware('permission:catalog.categories.manage');
+            Route::get('/stores', [AdminStoreController::class, 'index'])->middleware('permission:stores.moderate')->name('stores.index');
+            Route::patch('/stores/{store}/activate', [AdminStoreController::class, 'activate'])->middleware('permission:stores.moderate')->name('stores.activate');
+            Route::patch('/stores/{store}/suspend', [AdminStoreController::class, 'suspend'])->middleware('permission:stores.moderate')->name('stores.suspend');
+            Route::get('/products', [AdminProductController::class, 'index'])->middleware('permission:products.moderate')->name('products.index');
+            Route::patch('/products/{product}/activate', [AdminProductController::class, 'activate'])->middleware('permission:products.moderate')->name('products.activate');
+            Route::patch('/products/{product}/archive', [AdminProductController::class, 'archive'])->middleware('permission:products.moderate')->name('products.archive');
+        });
+
+    Route::prefix('super-admin')
+        ->name('super-admin.')
+        ->middleware('role:super_admin')
+        ->group(function () {
+            Route::get('/dashboard', SuperAdminDashboardController::class)->name('dashboard');
+            Route::get('/admins', [SuperAdminAdminController::class, 'index'])->middleware('permission:admins.manage')->name('admins.index');
+            Route::post('/admins', [SuperAdminAdminController::class, 'store'])->middleware('permission:admins.manage')->name('admins.store');
+            Route::delete('/admins/{user}', [SuperAdminAdminController::class, 'destroy'])->middleware('permission:admins.manage')->name('admins.destroy');
+            Route::resource('roles', SuperAdminRoleController::class)
+                ->except(['show'])
+                ->middleware('permission:roles.manage');
+            Route::post('/roles/{role}/members', [SuperAdminRoleController::class, 'addMember'])
+                ->middleware('permission:roles.manage')
+                ->name('roles.members.store');
+            Route::delete('/roles/{role}/members/{user}', [SuperAdminRoleController::class, 'removeMember'])
+                ->middleware('permission:roles.manage')
+                ->name('roles.members.destroy');
+            Route::get('/settings', [SuperAdminSettingsController::class, 'edit'])
+                ->middleware('permission:settings.manage')
+                ->name('settings.edit');
+            Route::put('/settings', [SuperAdminSettingsController::class, 'update'])
+                ->middleware('permission:settings.manage')
+                ->name('settings.update');
         });
 
     Route::prefix('vendor')
@@ -127,6 +158,8 @@ Route::middleware([
         ->middleware('role:vendor')
         ->group(function () {
             Route::get('/dashboard', VendorDashboardController::class)->name('dashboard');
+            Route::resource('stores', VendorStoreController::class)->except('show');
+            Route::resource('products', VendorProductController::class)->except('show');
         });
 
     Route::resource('vendors', VendorController::class)

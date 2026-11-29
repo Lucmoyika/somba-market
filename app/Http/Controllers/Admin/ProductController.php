@@ -25,37 +25,37 @@ class ProductController extends Controller
     {
         if ($product->is_demo) {
             return back()->withErrors([
-                'product' => 'Les produits de démonstration ne peuvent pas être publiés.',
+                'product' => __('Les produits de démonstration ne peuvent pas être publiés.'),
             ]);
         }
 
         if (! $product->store->isActive() || ! $product->store->vendor->isActive()) {
             return back()->withErrors([
-                'product' => 'Activez d’abord le commerçant et sa boutique avant de publier ce produit.',
+                'product' => __('Activez d’abord le commerçant et sa boutique avant de publier ce produit.'),
             ]);
         }
 
         if (! $product->category->is_active) {
             return back()->withErrors([
-                'product' => 'Activez d’abord la catégorie de ce produit.',
+                'product' => __('Activez d’abord la catégorie de ce produit.'),
             ]);
         }
 
         $product->update(['status' => Product::STATUS_ACTIVE]);
 
-        return back()->with('success', 'Le produit est maintenant publié.');
+        return back()->with('success', __('Le produit est maintenant publié.'));
     }
 
     public function archive(Product $product): RedirectResponse
     {
         if ($product->is_demo) {
             return back()->withErrors([
-                'product' => 'Les produits de démonstration ne peuvent pas être modifiés.',
+                'product' => __('Les produits de démonstration ne peuvent pas être modifiés.'),
             ]);
         }
 
         $product->update(['status' => Product::STATUS_ARCHIVED]);
 
-        return back()->with('success', 'Le produit a été archivé.');
+        return back()->with('success', __('Le produit a été archivé.'));
     }
 }

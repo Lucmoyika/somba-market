@@ -25,19 +25,19 @@ class StoreController extends Controller
     {
         if (! $store->vendor->isActive()) {
             return back()->withErrors([
-                'store' => 'Activez d’abord le compte du commerçant avant sa boutique.',
+                'store' => __('Activez d’abord le compte du commerçant avant sa boutique.'),
             ]);
         }
 
         $store->update(['status' => Store::STATUS_ACTIVE]);
 
-        return back()->with('success', 'La boutique a été activée.');
+        return back()->with('success', __('La boutique a été activée.'));
     }
 
     public function suspend(Store $store): RedirectResponse
     {
         $store->update(['status' => Store::STATUS_SUSPENDED]);
 
-        return back()->with('success', 'La boutique a été suspendue.');
+        return back()->with('success', __('La boutique a été suspendue.'));
     }
 }

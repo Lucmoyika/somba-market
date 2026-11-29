@@ -12,7 +12,7 @@ class VendorPolicy
 
     public function viewAny(User $user): bool
     {
-        if ($user->hasRole('admin')) {
+        if ($user->hasRole('super_admin')) {
             return true;
         }
 
@@ -25,39 +25,47 @@ class VendorPolicy
 
     public function view(User $user, ?Vendor $vendor = null): bool
     {
-        if ($user->hasRole('admin')) {
+        if ($user->hasRole('super_admin')) {
             return true;
         }
 
-        return $user->hasRole('vendor') && $vendor !== null && $vendor->user_id === $user->id;
+        if ($user->hasRole('vendor')) {
+            return $vendor !== null && $vendor->user_id === $user->id;
+        }
+
+        return $this->allows($user, 'vendors.view');
     }
 
     public function create(User $user): bool
     {
-        return $user->hasRole('admin') || $this->allows($user, 'vendors.create');
+        return $user->hasRole('super_admin') || $this->allows($user, 'vendors.create');
     }
 
     public function update(User $user, ?Vendor $vendor = null): bool
     {
-        if ($user->hasRole('admin')) {
+        if ($user->hasRole('super_admin')) {
             return true;
         }
 
-        return $user->hasRole('vendor') && $vendor !== null && $vendor->user_id === $user->id;
+        if ($user->hasRole('vendor')) {
+            return $vendor !== null && $vendor->user_id === $user->id;
+        }
+
+        return $this->allows($user, 'vendors.update');
     }
 
     public function delete(User $user, ?Vendor $vendor = null): bool
     {
-        return $user->hasRole('admin') || $this->allows($user, 'vendors.delete');
+        return $user->hasRole('super_admin') || $this->allows($user, 'vendors.delete');
     }
 
     public function activate(User $user, ?Vendor $vendor = null): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasRole('super_admin') || $user->can('vendors.update');
     }
 
     public function suspend(User $user, ?Vendor $vendor = null): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasRole('super_admin') || $user->can('vendors.update');
     }
 }

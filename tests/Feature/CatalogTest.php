@@ -65,6 +65,42 @@ class CatalogTest extends TestCase
             ->assertSee('Boutique réelle');
     }
 
+    public function test_public_catalog_and_product_details_support_french_and_english(): void
+    {
+        $this->withSession(['locale' => 'en'])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Shop')
+            ->assertSee('Finds you don’t want to miss')
+            ->assertSee('FR')
+            ->assertSee('EN');
+
+        $this->withSession(['locale' => 'fr'])
+            ->get(route('products.show', 'produit-reel'))
+            ->assertOk()
+            ->assertSee('Retour à la boutique')
+            ->assertSee('Vendu par')
+            ->assertSee('FR')
+            ->assertSee('EN');
+    }
+
+    public function test_demo_homepage_content_is_translated_with_the_selected_locale(): void
+    {
+        Product::query()->delete();
+
+        $this->withSession(['locale' => 'en'])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Fresh produce basket')
+            ->assertSee('Demo catalog.');
+
+        $this->withSession(['locale' => 'fr'])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Panier de produits frais')
+            ->assertSee('Catalogue de démonstration.');
+    }
+
     public function test_the_homepage_prefers_real_products_to_visual_demo_examples(): void
     {
         $this->get(route('home'))

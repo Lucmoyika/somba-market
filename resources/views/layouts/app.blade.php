@@ -84,7 +84,8 @@
 
     @php
         $dashboardUrl = match (true) {
-            Auth::user()->hasRole('admin') => route('admin.dashboard'),
+            Auth::user()->hasRole('super_admin') => route('super-admin.dashboard'),
+            Auth::user()->hasRole('admin') && Auth::user()->can('vendors.view') => route('admin.dashboard'),
             Auth::user()->hasRole('vendor') => route('vendor.dashboard'),
             Auth::user()->hasRole('customer') => route('customer.dashboard'),
             Auth::user()->hasRole('delivery') => route('delivery.dashboard'),
@@ -93,12 +94,13 @@
         };
 
         $workspaceLabel = match (true) {
-            Auth::user()->hasRole('admin') => 'Administration',
-            Auth::user()->hasRole('vendor') => 'Espace vendeur',
-            Auth::user()->hasRole('customer') => 'Espace client',
-            Auth::user()->hasRole('delivery') => 'Espace livreur',
-            Auth::user()->hasRole('support') => 'Espace support',
-            default => 'Mon espace',
+            Auth::user()->hasRole('super_admin') => __('Platform owner'),
+            Auth::user()->hasRole('admin') => __('Administration'),
+            Auth::user()->hasRole('vendor') => __('Vendor workspace'),
+            Auth::user()->hasRole('customer') => __('Customer workspace'),
+            Auth::user()->hasRole('delivery') => __('Delivery workspace'),
+            Auth::user()->hasRole('support') => __('Support workspace'),
+            default => __('My workspace'),
         };
     @endphp
 
@@ -117,7 +119,7 @@
                                 <x-application-mark class="h-6 w-6" />
                             </div>
                             <div>
-                                <p class="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">Somba Market</p>
+                                <p class="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">{{ config('app.name', 'Somba Market') }}</p>
                                 <p class="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{{ __('The market close to you.') }}</p>
                             </div>
                         </div>
@@ -127,7 +129,7 @@
                         <div class="space-y-6">
                             <div class="space-y-1">
                                 <div class="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">{{ __('Navigation') }}</div>
-                                <x-nav-link href="{{ $dashboardUrl }}" :active="request()->routeIs('dashboard', 'admin.dashboard', 'vendor.dashboard', 'customer.dashboard', 'delivery.dashboard', 'support.dashboard')">
+                                <x-nav-link href="{{ $dashboardUrl }}" :active="request()->routeIs('dashboard', 'admin.dashboard', 'super-admin.dashboard', 'vendor.dashboard', 'customer.dashboard', 'delivery.dashboard', 'support.dashboard')">
                                     <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7m-9 2v9" />
@@ -135,7 +137,22 @@
                                     </span>
                                     {{ __('Dashboard') }}
                                 </x-nav-link>
-                                @if (Auth::user()->hasRole('admin'))
+                                @if (Auth::user()->can('admins.manage'))
+                                    <x-nav-link href="{{ route('super-admin.admins.index') }}" :active="request()->routeIs('super-admin.admins.*')">
+                                        {{ __('Manage administrators') }}
+                                    </x-nav-link>
+                                @endif
+                                @if (Auth::user()->can('roles.manage'))
+                                    <x-nav-link href="{{ route('super-admin.roles.index') }}" :active="request()->routeIs('super-admin.roles.*')">
+                                        {{ __('Roles and permissions') }}
+                                    </x-nav-link>
+                                @endif
+                                @if (Auth::user()->can('settings.manage'))
+                                    <x-nav-link href="{{ route('super-admin.settings.edit') }}" :active="request()->routeIs('super-admin.settings.*')">
+                                        {{ __('Platform settings') }}
+                                    </x-nav-link>
+                                @endif
+                                @if (Auth::user()->can('catalog.categories.manage'))
                                     <x-nav-link href="{{ route('admin.categories.index') }}" :active="request()->routeIs('admin.categories.*')">
                                         <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -145,10 +162,40 @@
                                                 <circle cx="7" cy="19" r="1" fill="currentColor" />
                                             </svg>
                                         </span>
-                                        Catégories
+                                        {{ __('Categories') }}
                                     </x-nav-link>
                                 @endif
-                                @if(Auth::check() && (Auth::user()->hasRole('admin') || Auth::user()->hasRole('vendor')))
+                                @if (Auth::user()->can('stores.moderate'))
+                                    <x-nav-link href="{{ route('admin.stores.index') }}" :active="request()->routeIs('admin.stores.*')">
+                                        {{ __('Stores') }}
+                                    </x-nav-link>
+                                @endif
+                                @if (Auth::user()->can('products.moderate'))
+                                    <x-nav-link href="{{ route('admin.products.index') }}" :active="request()->routeIs('admin.products.*')">
+                                        {{ __('Products') }}
+                                    </x-nav-link>
+                                @endif
+                                @if (Auth::user()->hasRole('vendor'))
+                                    <x-nav-link href="{{ route('vendor.stores.index') }}" :active="request()->routeIs('vendor.stores.*')">
+                                        <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                                <path d="M3 9h18l-2-5H5L3 9Z" />
+                                                <path d="M5 9v11h14V9M9 20v-6h6v6" />
+                                            </svg>
+                                        </span>
+                                        {{ __('Your stores') }}
+                                    </x-nav-link>
+                                    <x-nav-link href="{{ route('vendor.products.index') }}" :active="request()->routeIs('vendor.products.*')">
+                                        <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                                <path d="m3 7 9-4 9 4-9 4-9-4Z" />
+                                                <path d="M3 12l9 4 9-4M3 17l9 4 9-4" />
+                                            </svg>
+                                        </span>
+                                        {{ __('Your products') }}
+                                    </x-nav-link>
+                                @endif
+                                @if(Auth::check() && (Auth::user()->can('vendors.view') || Auth::user()->hasRole('vendor')))
                                     @if(Route::has('vendors.index'))
                                         <x-nav-link href="{{ route('vendors.index') }}" :active="request()->routeIs('vendors.*')">
                                             <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
@@ -193,7 +240,7 @@
                             </button>
 
                             <div class="hidden md:block">
-                                <p class="text-sm font-semibold uppercase tracking-[0.24em] text-indigo-600">Somba Market</p>
+                                <p class="text-sm font-semibold uppercase tracking-[0.24em] text-indigo-600">{{ config('app.name', 'Somba Market') }}</p>
                                 <h1 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ $workspaceLabel }}</h1>
                             </div>
                         </div>

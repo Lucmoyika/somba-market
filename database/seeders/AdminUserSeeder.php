@@ -13,6 +13,10 @@ class AdminUserSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
+
         // Create admin role if it doesn't exist
         if (! Role::where('name', 'admin')->exists()) {
             Role::create(['name' => 'admin']);

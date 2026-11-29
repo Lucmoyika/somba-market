@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Administration</p>
-            <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">Boutiques</h1>
-            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Vérifiez les boutiques avant de les rendre visibles sur le marché.</p>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">{{ __('Administration') }}</p>
+            <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">{{ __('Boutiques') }}</h1>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ __('Vérifiez les boutiques avant de les rendre visibles sur le marché.') }}</p>
         </div>
     </x-slot>
 
@@ -25,12 +25,12 @@
                 <table class="min-w-full divide-y divide-slate-200 text-left dark:divide-slate-700">
                     <thead class="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-900 dark:text-slate-400">
                         <tr>
-                            <th scope="col" class="px-5 py-4">Boutique</th>
-                            <th scope="col" class="px-5 py-4">Commerçant</th>
-                            <th scope="col" class="px-5 py-4">Emplacement</th>
-                            <th scope="col" class="px-5 py-4">Produits</th>
-                            <th scope="col" class="px-5 py-4">Statut</th>
-                            <th scope="col" class="px-5 py-4 text-right">Actions</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Boutiques') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Commerçant') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Emplacement') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Produits') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Statut') }}</th>
+                            <th scope="col" class="px-5 py-4 text-right">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -38,36 +38,38 @@
                             <tr>
                                 <td class="px-5 py-4">
                                     <p class="font-bold text-slate-900 dark:text-white">{{ $store->name }}</p>
-                                    <p class="mt-1 text-xs text-slate-500">{{ $store->email ?: $store->phone ?: 'Coordonnées non renseignées' }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">{{ $store->email ?: $store->phone ?: __('Coordonnées non renseignées') }}</p>
                                 </td>
                                 <td class="px-5 py-4">
                                     <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ $store->vendor->name }}</p>
                                     <p class="mt-1 text-xs text-slate-500">{{ $store->vendor->user->email }}</p>
                                 </td>
                                 <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
-                                    {{ collect([$store->city, $store->province])->filter()->join(', ') ?: 'Non renseigné' }}
+                                    {{ collect([$store->city, $store->province])->filter()->join(', ') ?: __('Non renseigné') }}
                                 </td>
                                 <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">{{ $store->products_count }}</td>
                                 <td class="px-5 py-4">
                                     <span class="rounded-full px-3 py-1 text-xs font-bold {{ $store->status === 'active' ? 'bg-emerald-50 text-emerald-700' : ($store->status === 'pending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600') }}">
-                                        {{ match ($store->status) { 'active' => 'Active', 'pending' => 'En attente', 'suspended' => 'Suspendue', default => $store->status } }}
+                                        {{ match ($store->status) { 'active' => __('Store active'), 'pending' => __('Store pending'), 'suspended' => __('Store suspended'), default => $store->status } }}
                                     </span>
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
-                                        @if ($store->status !== 'active')
-                                            <form method="POST" action="{{ route('admin.stores.activate', $store) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="text-emerald-700 hover:text-emerald-900">Activer</button>
-                                            </form>
-                                        @endif
-                                        @if ($store->status !== 'suspended')
-                                            <form method="POST" action="{{ route('admin.stores.suspend', $store) }}" onsubmit="return confirm('Suspendre cette boutique ?')">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="text-rose-600 hover:text-rose-800">Suspendre</button>
-                                            </form>
+                                        @if (Auth::user()->can('stores.moderate'))
+                                            @if ($store->status !== 'active')
+                                                <form method="POST" action="{{ route('admin.stores.activate', $store) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="text-emerald-700 hover:text-emerald-900">{{ __('Activer') }}</button>
+                                                </form>
+                                            @endif
+                                            @if ($store->status !== 'suspended')
+                                                <form method="POST" action="{{ route('admin.stores.suspend', $store) }}" onsubmit="return confirm(@js(__('Suspendre cette boutique ?')))">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="text-rose-600 hover:text-rose-800">{{ __('Suspendre') }}</button>
+                                                </form>
+                                            @endif
                                         @endif
                                     </div>
                                 </td>
@@ -75,8 +77,8 @@
                         @empty
                             <tr>
                                 <td colspan="6" class="px-5 py-14 text-center">
-                                    <p class="font-bold text-slate-900 dark:text-white">Aucune boutique enregistrée</p>
-                                    <p class="mt-1 text-sm text-slate-500">Les boutiques créées par les commerçants apparaîtront ici.</p>
+                                    <p class="font-bold text-slate-900 dark:text-white">{{ __('Aucune boutique enregistrée') }}</p>
+                                    <p class="mt-1 text-sm text-slate-500">{{ __('Les boutiques créées par les commerçants apparaîtront ici.') }}</p>
                                 </td>
                             </tr>
                         @endforelse

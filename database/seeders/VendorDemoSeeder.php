@@ -14,6 +14,10 @@ class VendorDemoSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
+
         $adminUser = User::firstOrCreate(
             ['email' => 'admin@example.com'],
             [
