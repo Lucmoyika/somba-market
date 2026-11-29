@@ -16,4 +16,15 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_the_welcome_page_displays_the_demo_catalog(): void
+    {
+        $response = $this->get('/');
+
+        $response
+            ->assertOk()
+            ->assertSee('Somba Market')
+            ->assertSee('Panier de produits frais')
+            ->assertSee('Catalogue de démonstration');
+    }
 }

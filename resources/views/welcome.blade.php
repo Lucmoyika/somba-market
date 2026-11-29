@@ -1,531 +1,370 @@
+@php
+    $categories = ['Tout', 'Alimentation', 'Mode', 'Maison', 'Électronique'];
+
+    $products = [
+        [
+            'name' => 'Panier de produits frais',
+            'category' => 'Alimentation',
+            'vendor' => 'Le Jardin du Marché',
+            'price' => 18500,
+            'image' => 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=85',
+            'alt' => 'Légumes frais et colorés',
+            'badge' => 'Produits frais',
+        ],
+        [
+            'name' => 'Café fraîchement moulu',
+            'category' => 'Alimentation',
+            'vendor' => 'Café du Congo',
+            'price' => 12000,
+            'image' => 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=900&q=85',
+            'alt' => 'Tasse de café fraîchement préparé',
+            'badge' => 'Sélection locale',
+        ],
+        [
+            'name' => 'Pain artisanal',
+            'category' => 'Alimentation',
+            'vendor' => 'La Bonne Fournée',
+            'price' => 4500,
+            'image' => 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85',
+            'alt' => 'Pain artisanal tout juste sorti du four',
+            'badge' => 'Fait du jour',
+        ],
+        [
+            'name' => 'Sac à dos urbain',
+            'category' => 'Mode',
+            'vendor' => 'Atelier Kin',
+            'price' => 32000,
+            'image' => 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=85',
+            'alt' => 'Sac à dos pour la ville',
+            'badge' => 'Nouveauté',
+        ],
+        [
+            'name' => 'Baskets du quotidien',
+            'category' => 'Mode',
+            'vendor' => 'Style & Vous',
+            'price' => 48000,
+            'image' => 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85',
+            'alt' => 'Baskets rouges',
+            'badge' => 'Populaire',
+        ],
+        [
+            'name' => 'Casque audio sans fil',
+            'category' => 'Électronique',
+            'vendor' => 'Tech Maison',
+            'price' => 67500,
+            'image' => 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85',
+            'alt' => 'Casque audio sans fil',
+            'badge' => 'Bon plan',
+        ],
+        [
+            'name' => 'Lampe de table',
+            'category' => 'Maison',
+            'vendor' => 'Maison & Déco',
+            'price' => 27000,
+            'image' => 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=85',
+            'alt' => 'Lampe de table pour la maison',
+            'badge' => 'Idée déco',
+        ],
+        [
+            'name' => 'Montre minimaliste',
+            'category' => 'Mode',
+            'vendor' => 'Atelier Kin',
+            'price' => 55000,
+            'image' => 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85',
+            'alt' => 'Montre-bracelet minimaliste',
+            'badge' => 'Coup de cœur',
+        ],
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>{{ config('app.name', 'Somba Market') }}</title>
-        <link rel="preconnect" href="https://fonts.bunny.net" />
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
-        <script>
-            (function () {
-                try {
-                    const storedTheme = localStorage.getItem('theme');
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    const theme = storedTheme === 'dark' || (!storedTheme && prefersDark) ? 'dark' : 'light';
-                    document.documentElement.classList.toggle('dark', theme === 'dark');
-                    document.documentElement.classList.toggle('light', theme !== 'dark');
-                } catch (e) {
-                    // ignore
-                }
-            })();
-        </script>
-        <style>
-            :root {
-                color-scheme: light;
-            }
-            .theme-transition {
-                transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, fill 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
-            }
-            .card-fade {
-                transition: transform 0.35s ease, box-shadow 0.35s ease;
-            }
-            .card-fade:hover {
-                transform: translateY(-4px);
-            }
-            .scrollbar-none::-webkit-scrollbar {
-                display: none;
-            }
-            .scrollbar-none {
-                -ms-overflow-style: none;
-                scrollbar-width: none;
-            }
-        </style>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="Découvrez Somba Market, le marché en ligne des produits et commerces près de chez vous.">
+        <meta name="theme-color" content="#4f46e5">
+        <title>{{ config('app.name', 'Somba Market') }} — Le marché près de chez vous</title>
+        <link rel="preconnect" href="https://images.unsplash.com">
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 transition duration-500 dark:bg-slate-950 dark:text-slate-100">
-        <div class="relative overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-            <div class="absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-sky-700 via-slate-800 to-transparent opacity-95 dark:from-slate-900 dark:via-slate-950"></div>
-            <div class="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-                <nav class="flex flex-col gap-4 rounded-[2rem] border border-slate-200/70 bg-white/80 px-5 py-4 shadow-xl shadow-slate-900/5 backdrop-blur-xl dark:border-slate-700/60 dark:bg-slate-900/90 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-5">
-                    <div class="flex items-center gap-4">
-                        <div class="flex h-12 w-12 items-center justify-center rounded-3xl bg-gradient-to-br from-sky-600 to-violet-600 text-white shadow-lg shadow-slate-900/15">
-                            <span class="text-xl font-bold">S</span>
-                        </div>
-                        <div>
-                            <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">Somba Market</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Le marché près de chez vous.</p>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3 text-sm font-medium text-slate-600 dark:text-slate-300">
-                        <a href="#hero" class="hover:text-slate-900 dark:hover:text-white">Accueil</a>
-                        <a href="#about" class="hover:text-slate-900 dark:hover:text-white">À propos</a>
-                        <a href="#categories" class="hover:text-slate-900 dark:hover:text-white">Catégories</a>
-                        <a href="#features" class="hover:text-slate-900 dark:hover:text-white">Fonctionnalités</a>
-                        <a href="#stats" class="hover:text-slate-900 dark:hover:text-white">Chiffres</a>
-                        <a href="#contact" class="hover:text-slate-900 dark:hover:text-white">Contact</a>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <button id="theme-toggle" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-slate-500 dark:hover:bg-slate-900">
-                            <svg class="h-4 w-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414M18.364 18.364l-1.414-1.414M7.05 7.05L5.636 5.636" /></svg>
-                            <svg class="h-4 w-4 hidden dark:inline-flex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" /></svg>
-                            <span>Mode</span>
-                        </button>
-                        <select class="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 shadow-sm outline-none transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-slate-500">
-                            <option>FR</option>
-                            <option>EN</option>
-                        </select>
-                        <a href="{{ route('login') }}" class="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-slate-900/20 transition hover:bg-slate-800">Se connecter</a>
-                    </div>
-                </nav>
+    <body class="min-h-screen bg-white text-slate-900 antialiased">
+        <header class="border-b border-slate-100 bg-white">
+            <nav class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8" aria-label="Navigation principale">
+                <a href="#accueil" class="flex items-center gap-3" aria-label="Somba Market — accueil">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-lg font-extrabold text-white shadow-lg shadow-indigo-600/20">S</span>
+                    <span>
+                        <span class="block text-lg font-extrabold tracking-tight text-slate-950">Somba Market</span>
+                        <span class="block text-xs text-slate-500">Le marché près de chez vous</span>
+                    </span>
+                </a>
 
-                <section id="hero" class="mt-10 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-                    <div class="space-y-8">
-                        <div class="inline-flex rounded-full bg-sky-100 px-4 py-1 text-sm font-semibold uppercase tracking-[0.28em] text-sky-700">Marketplace locale premium</div>
-                        <div>
-                            <h1 class="text-4xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-5xl">Le marché près de chez vous.</h1>
-                            <p class="mt-5 max-w-3xl text-lg leading-8 text-slate-600 dark:text-slate-300">Trouvez facilement des produits, commerces et services locaux, commandez en ligne, payez simplement et recevez vos achats ou services rapidement.</p>
+                <div class="order-3 flex w-full items-center gap-5 overflow-x-auto whitespace-nowrap text-sm font-medium text-slate-600 sm:order-none sm:w-auto">
+                    <a href="#accueil" class="transition hover:text-indigo-600">Accueil</a>
+                    <a href="#boutique" class="transition hover:text-indigo-600">Boutique</a>
+                    <a href="#categories" class="transition hover:text-indigo-600">Catégories</a>
+                    <a href="#fonctionnement" class="transition hover:text-indigo-600">Comment ça marche</a>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    @if (Route::has('login'))
+                        <a href="{{ route('login') }}" class="rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-indigo-600 sm:px-4">Connexion</a>
+                    @endif
+                    @if (Route::has('register'))
+                        <a href="{{ route('register') }}" class="sombra-btn-primary rounded-xl px-4 py-2.5">Créer un compte</a>
+                    @endif
+                </div>
+            </nav>
+        </header>
+
+        <main>
+            <section id="accueil" class="overflow-hidden bg-indigo-50/60">
+                <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_0.95fr] lg:items-center lg:px-8 lg:py-20">
+                    <div class="relative z-10">
+                        <p class="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.16em] text-indigo-700 shadow-sm">
+                            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                            Le commerce local, simplement
+                        </p>
+                        <h1 class="mt-6 max-w-2xl text-4xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+                            Tout ce que vous aimez, <span class="text-indigo-600">près de chez vous.</span>
+                        </h1>
+                        <p class="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+                            Découvrez les produits des commerces locaux, comparez les offres et trouvez facilement votre prochain coup de cœur.
+                        </p>
+                        <div class="mt-8 flex flex-wrap gap-3">
+                            <a href="#boutique" class="sombra-btn-primary gap-2 rounded-xl px-5 py-3">
+                                Explorer la boutique
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </a>
+                            @if (Route::has('register'))
+                                <a href="{{ route('register') }}" class="sombra-btn-secondary rounded-xl px-5 py-3">Vendre sur Somba</a>
+                            @endif
                         </div>
-                        <div class="grid gap-4 sm:grid-cols-[1.2fr_0.8fr]">
-                            <a href="#about" class="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-sky-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-sky-600/20 transition hover:-translate-y-0.5 hover:shadow-sky-700/30">Découvrir Somba Market</a>
-                            <a href="#features" class="inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">Voir les fonctionnalités</a>
-                        </div>
-                        <div class="rounded-[2rem] border border-slate-200 bg-white/90 p-5 shadow-xl shadow-slate-900/5 dark:border-slate-700/60 dark:bg-slate-900/90">
-                            <div class="space-y-4">
-                                <div class="text-sm font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">Recherchez près de chez vous</div>
-                                <div class="grid gap-4 sm:grid-cols-[1fr_0.3fr] lg:grid-cols-[1fr_0.28fr]">
-                                    <input type="text" placeholder="Rechercher un produit, une boutique, un service..." class="w-full rounded-3xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-violet-500 dark:focus:ring-slate-800" />
-                                    <button class="rounded-3xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">Rechercher</button>
-                                </div>
-                                <div class="grid gap-3 sm:grid-cols-4">
-                                    <span class="rounded-3xl bg-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700 dark:bg-slate-800 dark:text-slate-200">Alimentation</span>
-                                    <span class="rounded-3xl bg-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700 dark:bg-slate-800 dark:text-slate-200">Santé</span>
-                                    <span class="rounded-3xl bg-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700 dark:bg-slate-800 dark:text-slate-200">Restaurant</span>
-                                    <span class="rounded-3xl bg-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700 dark:bg-slate-800 dark:text-slate-200">Quincaillerie</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                            <div class="rounded-3xl bg-white p-4 text-center shadow-sm shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <p class="text-3xl font-bold text-slate-900 dark:text-white">5 000+</p>
-                                <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Commerces partenaires</p>
-                            </div>
-                            <div class="rounded-3xl bg-white p-4 text-center shadow-sm shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <p class="text-3xl font-bold text-slate-900 dark:text-white">50 000+</p>
-                                <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Produits disponibles</p>
-                            </div>
-                            <div class="rounded-3xl bg-white p-4 text-center shadow-sm shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <p class="text-3xl font-bold text-slate-900 dark:text-white">100 000+</p>
-                                <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Clients satisfaits</p>
-                            </div>
-                            <div class="rounded-3xl bg-white p-4 text-center shadow-sm shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <p class="text-3xl font-bold text-slate-900 dark:text-white">300+</p>
-                                <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Villes couvertes</p>
-                            </div>
+                        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600">
+                            <span class="inline-flex items-center gap-2">
+                                <svg class="h-5 w-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                                Des vendeurs de proximité
+                            </span>
+                            <span class="inline-flex items-center gap-2">
+                                <svg class="h-5 w-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                                Des achats en toute simplicité
+                            </span>
                         </div>
                     </div>
 
-                    <div class="relative rounded-[2.5rem] bg-white/90 p-5 shadow-[0_30px_80px_-40px_rgba(15,23,42,0.35)] dark:bg-slate-950/90">
-                        <div class="absolute inset-x-4 top-4 h-20 rounded-[2rem] bg-gradient-to-r from-sky-500 to-violet-600 opacity-15"></div>
-                        <div class="relative z-10 grid gap-4">
-                            <div class="rounded-[2rem] border border-slate-200/70 bg-slate-100 p-5 dark:border-slate-700/70 dark:bg-slate-900">
-                                <div class="flex items-center justify-between">
-                                    <span class="rounded-2xl bg-slate-900 px-3 py-1 text-xs font-semibold text-white">Somba Market</span>
-                                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">RDC</span>
-                                </div>
-                                <div class="mt-5 rounded-[2rem] bg-white p-4 shadow-sm dark:bg-slate-950">
-                                    <div class="h-56 overflow-hidden rounded-[1.75rem] bg-slate-200 dark:bg-slate-800">
-                                        <img src="https://images.unsplash.com/photo-1525011268546-bf3bfae0d57f?auto=format;&fit=crop;&w=800;&q=80" alt="Application mobile commerce" class="h-full w-full object-cover" />
-                                    </div>
-                                    <div class="mt-4 space-y-3">
-                                        <div class="rounded-3xl bg-slate-900/95 p-4 text-white shadow-lg shadow-slate-900/20">
-                                            <p class="text-sm font-semibold">Livraison rapide</p>
-                                            <p class="text-sm text-slate-300">Suivez vos commandes en temps réel.</p>
-                                        </div>
-                                        <div class="grid gap-3 sm:grid-cols-2">
-                                            <div class="rounded-3xl bg-white p-3 text-sm font-semibold text-slate-900 shadow-sm dark:bg-slate-950 dark:text-slate-100">Pharmacie</div>
-                                            <div class="rounded-3xl bg-white p-3 text-sm font-semibold text-slate-900 shadow-sm dark:bg-slate-950 dark:text-slate-100">Épicerie</div>
-                                        </div>
-                                        <div class="grid gap-3 sm:grid-cols-2">
-                                            <div class="rounded-3xl bg-white p-3 text-sm font-semibold text-slate-900 shadow-sm dark:bg-slate-950 dark:text-slate-100">Restaurants</div>
-                                            <div class="rounded-3xl bg-white p-3 text-sm font-semibold text-slate-900 shadow-sm dark:bg-slate-950 dark:text-slate-100">Quincaillerie</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="grid gap-4 rounded-[2rem] border border-slate-200/70 bg-slate-50 p-5 dark:border-slate-700/70 dark:bg-slate-900">
-                                <div class="flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                    <span>Carte interactive</span>
-                                    <span class="rounded-full bg-slate-200 px-3 py-1 text-xs dark:bg-slate-800">Proche de vous</span>
-                                </div>
-                                <div class="h-40 overflow-hidden rounded-[1.75rem] bg-slate-200 dark:bg-slate-800">
-                                    <img src="https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format;&fit=crop;&w=800;&q=80" alt="Carte locale" class="h-full w-full object-cover" />
-                                </div>
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    <div class="rounded-3xl bg-white p-3 text-sm text-slate-700 shadow-sm dark:bg-slate-950 dark:text-slate-200">Localiser un commerce</div>
-                                    <div class="rounded-3xl bg-white p-3 text-sm text-slate-700 shadow-sm dark:bg-slate-950 dark:text-slate-200">Voir les offres</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="about" class="mt-16 space-y-8">
-                    <div class="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-                        <div>
-                            <p class="text-sm font-semibold uppercase tracking-[0.28em] text-sky-700">Une solution pour chaque besoin</p>
-                            <h2 class="mt-4 text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">Une expérience pensée pour tous les acteurs du commerce local.</h2>
-                            <p class="mt-4 max-w-2xl text-slate-600 dark:text-slate-300">Clients, commerçants, livreurs et administrateurs peuvent tous utiliser Somba Market facilement, sans se perdre dans des menus trop techniques.</p>
-                        </div>
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div class="rounded-[2rem] bg-white p-5 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <div class="flex items-center gap-3 rounded-3xl bg-sky-50 p-3 text-sky-700">
-                                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-700 text-white">C</span>
-                                    <div>
-                                        <p class="text-sm font-semibold">Particuliers</p>
-                                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Achetez facilement des produits autour de vous.</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rounded-[2rem] bg-white p-5 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <div class="flex items-center gap-3 rounded-3xl bg-violet-50 p-3 text-violet-700">
-                                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-700 text-white">V</span>
-                                    <div>
-                                        <p class="text-sm font-semibold">Commerçants</p>
-                                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Gérez votre boutique et vos commandes en quelques clics.</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rounded-[2rem] bg-white p-5 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <div class="flex items-center gap-3 rounded-3xl bg-emerald-50 p-3 text-emerald-700">
-                                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-700 text-white">E</span>
-                                    <div>
-                                        <p class="text-sm font-semibold">Entreprises</p>
-                                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Simplifiez l'achat de fournitures et services pour vos équipes.</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rounded-[2rem] bg-white p-5 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <div class="flex items-center gap-3 rounded-3xl bg-amber-50 p-3 text-amber-700">
-                                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-700 text-white">L</span>
-                                    <div>
-                                        <p class="text-sm font-semibold">Livreurs</p>
-                                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Recevez des missions et suivez vos livraisons en direct.</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rounded-[2rem] bg-white p-5 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <div class="flex items-center gap-3 rounded-3xl bg-cyan-50 p-3 text-cyan-700">
-                                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-700 text-white">P</span>
-                                    <div>
-                                        <p class="text-sm font-semibold">Prestataires</p>
-                                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Trouvez des clients pour vos services locaux.</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rounded-[2rem] bg-white p-5 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <div class="flex items-center gap-3 rounded-3xl bg-slate-100 p-3 text-slate-700">
-                                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-700 text-white">A</span>
-                                    <div>
-                                        <p class="text-sm font-semibold">Administrateurs</p>
-                                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Pilotez l'ensemble de la plateforme avec simplicité.</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rounded-[2rem] bg-white p-5 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <div class="flex items-center gap-3 rounded-3xl bg-slate-100 p-3 text-slate-700">
-                                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-700 text-white">I</span>
-                                    <div>
-                                        <p class="text-sm font-semibold">Institutions</p>
-                                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Suivez l'activité économique locale et soutenez les acteurs du marché.</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rounded-[2rem] bg-white p-5 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                                <div class="flex items-center gap-3 rounded-3xl bg-slate-100 p-3 text-slate-700">
-                                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-700 text-white">As</span>
-                                    <div>
-                                        <p class="text-sm font-semibold">Associations</p>
-                                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Appuyez vos communautés avec une plateforme simple et inclusive.</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="features" class="mt-16 space-y-10">
-                    <div class="space-y-4 text-center">
-                        <p class="text-sm font-semibold uppercase tracking-[0.28em] text-sky-700">Fonctionnalités principales</p>
-                        <h2 class="text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">Tout ce dont le commerce local a besoin.</h2>
-                    </div>
-                    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                        <div class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40 card-fade">
-                            <div class="inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-sky-600 text-white shadow-lg shadow-sky-900/20">
-                                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-                            </div>
-                            <h3 class="mt-5 text-xl font-semibold text-slate-950 dark:text-white">Marketplace</h3>
-                            <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">Multi-vendeur, catalogue produit et commandes centralisées.</p>
-                        </div>
-                        <div class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40 card-fade">
-                            <div class="inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-violet-600 text-white shadow-lg shadow-violet-900/20">
-                                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3v18h14V3H5zm4 4h6M9 11h6M9 15h4" /></svg>
-                            </div>
-                            <h3 class="mt-5 text-xl font-semibold text-slate-950 dark:text-white">Carte interactive</h3>
-                            <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">Cherchez les commerces proches et visualisez les trajets.</p>
-                        </div>
-                        <div class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40 card-fade">
-                            <div class="inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-emerald-600 text-white shadow-lg shadow-emerald-900/20">
-                                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-                            </div>
-                            <h3 class="mt-5 text-xl font-semibold text-slate-950 dark:text-white">Paiements sécurisés</h3>
-                            <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">Mobile Money, cartes et paiement à la livraison.</p>
-                        </div>
-                        <div class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40 card-fade">
-                            <div class="inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-amber-600 text-white shadow-lg shadow-amber-900/20">
-                                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18M5 11h14M9 15h10" /></svg>
-                            </div>
-                            <h3 class="mt-5 text-xl font-semibold text-slate-950 dark:text-white">Livraison rapide</h3>
-                            <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">Choisissez livraison à domicile ou retrait en boutique.</p>
-                        </div>
-                        <div class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40 card-fade">
-                            <div class="inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-cyan-600 text-white shadow-lg shadow-cyan-900/20">
-                                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" /></svg>
-                            </div>
-                            <h3 class="mt-5 text-xl font-semibold text-slate-950 dark:text-white">Chat</h3>
-                            <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">Échangez directement avec les commerçants et le support.</p>
-                        </div>
-                        <div class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40 card-fade">
-                            <div class="inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-slate-700 text-white shadow-lg shadow-slate-900/20">
-                                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h2l3 3 4-8 2 4" /></svg>
-                            </div>
-                            <h3 class="mt-5 text-xl font-semibold text-slate-950 dark:text-white">Suivi en temps réel</h3>
-                            <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">Sachez où en est chaque commande et chaque livraison.</p>
-                        </div>
-                        <div class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40 card-fade">
-                            <div class="inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-indigo-600 text-white shadow-lg shadow-indigo-900/20">
-                                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
-                            </div>
-                            <h3 class="mt-5 text-xl font-semibold text-slate-950 dark:text-white">Promotions ;& coupons</h3>
-                            <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">Trouvez des offres spéciales et économisez sur vos achats.</p>
-                        </div>
-                        <div class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40 card-fade">
-                            <div class="inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-rose-600 text-white shadow-lg shadow-rose-900/20">
-                                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg>
-                            </div>
-                            <h3 class="mt-5 text-xl font-semibold text-slate-950 dark:text-white">Avis et notes</h3>
-                            <p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">Choisissez en confiance grâce aux avis des autres clients.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="categories" class="mt-16 space-y-8">
-                    <div class="space-y-4 text-center">
-                        <p class="text-sm font-semibold uppercase tracking-[0.28em] text-sky-700">Catégories</p>
-                        <h2 class="text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">Les catégories les plus recherchées.</h2>
-                    </div>
-                    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                        <div class="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                            <img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format;&fit=crop;&w=900;&q=80" alt="Alimentation" class="h-56 w-full object-cover" />
-                            <div class="p-6">
-                                <p class="text-lg font-semibold text-slate-950 dark:text-white">Alimentation</p>
-                                <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Fruits, légumes, épicerie et produits frais près de chez vous.</p>
-                            </div>
-                        </div>
-                        <div class="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                            <img src="https://images.unsplash.com/photo-1580281658623-146dc0c9eb51?auto=format&fit=crop&w=900&q=80" alt="Santé" class="h-56 w-full object-cover" />
-                            <div class="p-6">
-                                <p class="text-lg font-semibold text-slate-950 dark:text-white">Santé</p>
-                                <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Pharmacies, produits de santé et conseils en quelques clics.</p>
-                            </div>
-                        </div>
-                        <div class="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                            <img src="https://images.unsplash.com/photo-1519710164239-da123dc03ef4?auto=format;&fit=crop;&w=900;&q=80" alt="Maison" class="h-56 w-full object-cover" />
-                            <div class="p-6">
-                                <p class="text-lg font-semibold text-slate-950 dark:text-white">Maison</p>
-                                <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Mobilier, décoration et produits pour la maison.</p>
-                            </div>
-                        </div>
-                        <div class="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                            <img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format;&fit=crop;&w=900;&q=80" alt="Informatique" class="h-56 w-full object-cover" />
-                            <div class="p-6">
-                                <p class="text-lg font-semibold text-slate-950 dark:text-white">Informatique</p>
-                                <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Ordinateurs, téléphones et accessoires pour vos besoins numériques.</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        <div class="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                            <img src="https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format;&fit=crop;&w=900;&q=80" alt="Services" class="h-56 w-full object-cover" />
-                            <div class="p-6">
-                                <p class="text-lg font-semibold text-slate-950 dark:text-white">Services</p>
-                                <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Électriciens, plombiers, photographes et bien d'autres.</p>
-                            </div>
-                        </div>
-                        <div class="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                            <img src="https://images.unsplash.com/photo-1494522335800-4bd10f8ae0d3?auto=format;&fit=crop;&w=900;&q=80" alt="Tourisme" class="h-56 w-full object-cover" />
-                            <div class="p-6">
-                                <p class="text-lg font-semibold text-slate-950 dark:text-white">Tourisme</p>
-                                <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Hôtels, restaurants et expériences locales.</p>
-                            </div>
-                        </div>
-                        <div class="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                            <img src="https://images.unsplash.com/photo-1457370643276-47c1c8b2e0dd?auto=format;&fit=crop;&w=900;&q=80" alt="Immobilier" class="h-56 w-full object-cover" />
-                            <div class="p-6">
-                                <p class="text-lg font-semibold text-slate-950 dark:text-white">Immobilier</p>
-                                <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Maisons, terrains et biens immobiliers à découvrir.</p>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="stats" class="mt-16 rounded-[2rem] border border-slate-200 bg-white/90 p-8 shadow-xl shadow-slate-900/5 dark:border-slate-700/60 dark:bg-slate-950 dark:shadow-slate-950/40">
-                    <div class="grid gap-10 lg:grid-cols-4">
-                        <div class="space-y-3 text-center">
-                            <p class="text-4xl font-bold text-slate-950 dark:text-white">5 000+</p>
-                            <p class="text-sm text-slate-500 dark:text-slate-400">Commerces partenaires</p>
-                        </div>
-                        <div class="space-y-3 text-center">
-                            <p class="text-4xl font-bold text-slate-950 dark:text-white">50 000+</p>
-                            <p class="text-sm text-slate-500 dark:text-slate-400">Produits disponibles</p>
-                        </div>
-                        <div class="space-y-3 text-center">
-                            <p class="text-4xl font-bold text-slate-950 dark:text-white">100 000+</p>
-                            <p class="text-sm text-slate-500 dark:text-slate-400">Clients satisfaits</p>
-                        </div>
-                        <div class="space-y-3 text-center">
-                            <p class="text-4xl font-bold text-slate-950 dark:text-white">300+</p>
-                            <p class="text-sm text-slate-500 dark:text-slate-400">Villes couvertes</p>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="mobile" class="mt-16 grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-                    <div class="space-y-6">
-                        <p class="text-sm font-semibold uppercase tracking-[0.28em] text-sky-700">Application mobile</p>
-                        <h2 class="text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">Téléchargez l’application et commandez en quelques secondes.</h2>
-                        <p class="max-w-2xl text-slate-600 dark:text-slate-300">Gérez vos achats, vos services et vos livraisons depuis votre téléphone. Disponible pour Android et iOS avec un accès simple et sécurisé.</p>
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <a href="#" class="inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-900/20 transition hover:bg-slate-800">Google Play</a>
-                            <a href="#" class="inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">App Store</a>
-                        </div>
-                    </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div class="rounded-[2rem] bg-slate-950 p-6 text-white shadow-xl shadow-slate-950/40">
-                            <div class="h-80 overflow-hidden rounded-[2rem] bg-slate-900">
-                                <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format;&fit=crop;&w=800;&q=80" alt="Mockup smartphone application" class="h-full w-full object-cover" />
-                            </div>
-                        </div>
-                        <div class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-900/5 dark:bg-slate-900 dark:shadow-slate-950/40">
-                            <div class="grid h-full gap-5">
-                                <div class="rounded-3xl border border-slate-200 p-6 dark:border-slate-700">
-                                    <p class="text-sm text-slate-500 dark:text-slate-400">Scannez le QR code</p>
-                                    <div class="mt-4 flex items-center justify-center rounded-3xl bg-slate-100 p-4 dark:bg-slate-950">
-                                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150;&data=https://somba-market.example" alt="QR code Somba Market" class="h-36 w-36" />
-                                    </div>
-                                </div>
-                                <div class="rounded-3xl bg-slate-100 p-5 dark:bg-slate-950">
-                                    <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">Disponible sur :</p>
-                                    <div class="mt-4 grid gap-3">
-                                        <div class="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
-                                            <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">Android</p>
-                                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Téléchargez depuis Google Play.</p>
-                                        </div>
-                                        <div class="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
-                                            <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">iOS</p>
-                                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Disponible sur l'App Store.</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <footer id="contact" class="mt-20 rounded-[2rem] border border-slate-200 bg-white/90 px-8 py-10 shadow-xl shadow-slate-900/5 dark:border-slate-700/60 dark:bg-slate-950 dark:shadow-slate-950/40">
-                    <div class="grid gap-10 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
-                        <div class="space-y-4">
-                            <div class="flex items-center gap-4">
-                                <div class="flex h-12 w-12 items-center justify-center rounded-3xl bg-gradient-to-br from-sky-600 to-violet-600 text-white">S</div>
+                    <div class="relative mx-auto w-full max-w-xl">
+                        <div class="absolute -left-8 top-10 h-40 w-40 rounded-full bg-amber-200/70 blur-3xl"></div>
+                        <div class="absolute -bottom-8 -right-6 h-48 w-48 rounded-full bg-indigo-300/60 blur-3xl"></div>
+                        <div class="relative overflow-hidden rounded-[2rem] bg-slate-200 shadow-2xl shadow-indigo-900/10">
+                            <img
+                                src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1400&q=90"
+                                alt="Étal de marché avec des produits frais et colorés"
+                                fetchpriority="high"
+                                class="h-[340px] w-full object-cover sm:h-[440px]"
+                            >
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"></div>
+                            <div class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-white sm:p-7">
                                 <div>
-                                    <p class="text-lg font-semibold text-slate-950 dark:text-white">Somba Market</p>
-                                    <p class="text-sm text-slate-500 dark:text-slate-400">Le marché près de chez vous.</p>
+                                    <p class="text-sm font-medium text-white/80">Les bonnes trouvailles commencent ici</p>
+                                    <p class="mt-1 text-xl font-bold sm:text-2xl">Une sélection pour vous</p>
                                 </div>
+                                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-md" aria-hidden="true">
+                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                                </span>
                             </div>
-                            <p class="text-sm leading-7 text-slate-600 dark:text-slate-400">Une présence locale digitale pour tous les commerçants, clients et services en RDC et en Afrique.</p>
                         </div>
-                        <div class="space-y-4">
-                            <p class="font-semibold text-slate-900 dark:text-white">Somba Market</p>
-                            <a href="#hero" class="block text-sm text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Accueil</a>
-                            <a href="#about" class="block text-sm text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">À propos</a>
-                            <a href="#categories" class="block text-sm text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Catégories</a>
-                            <a href="#features" class="block text-sm text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Fonctionnalités</a>
-                        </div>
-                        <div class="space-y-4">
-                            <p class="font-semibold text-slate-900 dark:text-white">Pour tous</p>
-                            <a href="#" class="block text-sm text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Clients</a>
-                            <a href="#" class="block text-sm text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Vendeurs</a>
-                            <a href="#" class="block text-sm text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Livreurs</a>
-                            <a href="#" class="block text-sm text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Prestataires</a>
-                        </div>
-                        <div class="space-y-4">
-                            <p class="font-semibold text-slate-900 dark:text-white">Restez informé</p>
-                            <p class="text-sm text-slate-600 dark:text-slate-400">Inscrivez-vous à notre newsletter et recevez les nouveautés.</p>
-                            <form class="mt-4 flex flex-col gap-3 sm:flex-row">
-                                <input type="email" placeholder="Votre email" class="w-full rounded-full border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-violet-500 dark:focus:ring-slate-800" />
-                                <button class="rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">S'inscrire</button>
-                            </form>
-                            <div class="flex items-center gap-3 pt-4 text-slate-500 dark:text-slate-400">
-                                <a href="#" class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 transition hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">F</a>
-                                <a href="#" class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 transition hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">T</a>
-                                <a href="#" class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 transition hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">I</a>
+                        <div class="absolute -bottom-5 left-4 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xl sm:-left-5 sm:p-4">
+                            <div class="flex items-center gap-3">
+                                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700" aria-hidden="true">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h13v11H3zM16 11h3l3 3v4h-6z"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="18.5" cy="18.5" r="1.5"/></svg>
+                                </span>
+                                <span>
+                                    <span class="block text-sm font-bold text-slate-900">À votre rythme</span>
+                                    <span class="block text-xs text-slate-500">Parcourez, choisissez, profitez</span>
+                                </span>
                             </div>
                         </div>
                     </div>
-                    <div class="mt-10 border-t border-slate-200 pt-6 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <p>© {{ date('Y') }} Somba Market. Tous droits réservés.</p>
-                            <div class="flex flex-wrap items-center gap-4">
-                                <a href="#" class="hover:text-slate-900 dark:hover:text-white">Mentions légales</a>
-                                <a href="#" class="hover:text-slate-900 dark:hover:text-white">Confidentialité</a>
-                                <a href="#" class="hover:text-slate-900 dark:hover:text-white">Cookies</a>
-                                <a href="#" class="hover:text-slate-900 dark:hover:text-white">Français</a>
-                            </div>
-                        </div>
-                    </div>
-                </footer>
-            </div>
-        </div>
+                </div>
+            </section>
 
-        <script>
-            const themeToggle = document.getElementById('theme-toggle');
-            const root = document.documentElement;
-            const storedTheme = localStorage.getItem('theme');
-            const applyTheme = (theme) => {
-                if (theme === 'dark') {
-                    root.classList.add('dark');
-                    root.classList.remove('light');
-                    document.body?.classList.add('dark');
-                    document.body?.classList.remove('light');
-                    localStorage.setItem('theme', 'dark');
-                } else {
-                    root.classList.remove('dark');
-                    root.classList.add('light');
-                    document.body?.classList.remove('dark');
-                    document.body?.classList.add('light');
-                    localStorage.setItem('theme', 'light');
-                }
-            };
-            if (storedTheme === 'dark') {
-                applyTheme('dark');
-            } else {
-                applyTheme('light');
-            }
-            if (themeToggle) {
-                themeToggle.addEventListener('click', () => {
-                    const next = root.classList.contains('dark') ? 'light' : 'dark';
-                    applyTheme(next);
-                });
-            }
-        </script>
+            <section id="categories" class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="sombra-section-title">À découvrir</p>
+                        <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">Parcourez les catégories</h2>
+                    </div>
+                    <a href="#boutique" class="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 transition hover:text-indigo-700">
+                        Voir la sélection
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                    </a>
+                </div>
+
+                <div class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    @foreach (array_slice($categories, 1) as $category)
+                        <button
+                            type="button"
+                            x-data
+                            x-on:click="$dispatch('somba-category', @js($category)); document.getElementById('boutique').scrollIntoView({ behavior: 'smooth' })"
+                            class="group flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-950/5 sm:p-5"
+                        >
+                            <span class="font-bold text-slate-800 group-hover:text-indigo-700">{{ $category }}</span>
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition group-hover:bg-indigo-600 group-hover:text-white" aria-hidden="true">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+            </section>
+
+            <section id="boutique" class="bg-slate-50 py-14 sm:py-16">
+                <div
+                    class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+                    x-data="{
+                        query: '',
+                        activeCategory: 'Tout',
+                        products: @js($products),
+                        matches(product) {
+                            const term = this.query.trim().toLocaleLowerCase();
+                            const text = [product.name, product.category, product.vendor].join(' ').toLocaleLowerCase();
+                            return (this.activeCategory === 'Tout' || product.category === this.activeCategory) && (!term || text.includes(term));
+                        }
+                    }"
+                    x-on:somba-category.window="activeCategory = $event.detail"
+                >
+                    <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+                        <div>
+                            <p class="sombra-section-title">Sélection du moment</p>
+                            <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">Les trouvailles à ne pas manquer</h2>
+                            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Un aperçu des produits que vous pourrez découvrir auprès des vendeurs locaux.</p>
+                        </div>
+                        <label class="relative block w-full md:max-w-sm">
+                            <span class="sr-only">Rechercher un produit ou une boutique</span>
+                            <svg class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                            <input
+                                type="search"
+                                x-model.debounce.150ms="query"
+                                placeholder="Produit, catégorie, boutique..."
+                                class="sombra-input rounded-xl bg-white py-3 pl-11 pr-4"
+                            >
+                        </label>
+                    </div>
+
+                    <div class="mt-6 flex gap-2 overflow-x-auto pb-2" aria-label="Filtrer par catégorie">
+                        @foreach ($categories as $category)
+                            <button
+                                type="button"
+                                x-on:click="activeCategory = @js($category)"
+                                x-bind:class="activeCategory === @js($category) ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700'"
+                                class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition"
+                                x-bind:aria-pressed="activeCategory === @js($category)"
+                            >{{ $category }}</button>
+                        @endforeach
+                    </div>
+
+                    <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        @foreach ($products as $product)
+                            <article
+                                x-show="matches(@js($product))"
+                                class="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10"
+                            >
+                                <div class="relative overflow-hidden bg-slate-100">
+                                    <img
+                                        src="{{ $product['image'] }}"
+                                        alt="{{ $product['alt'] }}"
+                                        loading="lazy"
+                                        class="h-56 w-full object-cover transition duration-500 group-hover:scale-105"
+                                    >
+                                    <span class="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-indigo-700 shadow-sm">{{ $product['badge'] }}</span>
+                                    <span class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-600">{{ $product['category'] }}</span>
+                                </div>
+                                <div class="p-4">
+                                    <p class="text-xs font-medium text-slate-500">{{ $product['vendor'] }}</p>
+                                    <h3 class="mt-1 truncate font-bold text-slate-900">{{ $product['name'] }}</h3>
+                                    <div class="mt-4 flex items-center justify-between gap-3">
+                                        <p class="font-extrabold text-slate-950">{{ number_format($product['price'], 0, ',', ' ') }} <span class="text-sm font-semibold text-slate-500">FC</span></p>
+                                        @if (Route::has('register'))
+                                            <a href="{{ route('register') }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-600 hover:text-white" aria-label="Découvrir {{ $product['name'] }}">
+                                                Découvrir
+                                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+
+                    <div x-cloak x-show="!products.some((product) => matches(product))" class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+                        <p class="font-bold text-slate-900">Aucun produit trouvé</p>
+                        <p class="mt-1 text-sm text-slate-500">Essayez un autre mot-clé ou choisissez une autre catégorie.</p>
+                    </div>
+
+                    <p class="mt-6 text-center text-xs text-slate-500">Catalogue de démonstration — ces exemples seront remplacés par les produits de la base de données.</p>
+                </div>
+            </section>
+
+            <section id="fonctionnement" class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 sm:py-16">
+                <div class="rounded-[2rem] bg-slate-950 px-6 py-10 text-white sm:px-10 lg:px-14 lg:py-12">
+                    <div class="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+                        <div>
+                            <p class="text-sm font-bold uppercase tracking-[0.18em] text-indigo-300">Simple comme bonjour</p>
+                            <h2 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Le commerce local, à portée de clic.</h2>
+                            <p class="mt-4 max-w-lg leading-7 text-slate-300">Somba Market rapproche les acheteurs et les commerçants pour rendre chaque découverte plus simple.</p>
+                            @if (Route::has('register'))
+                                <a href="{{ route('register') }}" class="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50">
+                                    Rejoindre Somba Market
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                                </a>
+                            @endif
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-200" aria-hidden="true">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                                </span>
+                                <h3 class="mt-5 font-bold">Explorez</h3>
+                                <p class="mt-2 text-sm leading-6 text-slate-300">Parcourez les catégories et trouvez ce qu'il vous faut.</p>
+                            </div>
+                            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-200" aria-hidden="true">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg>
+                                </span>
+                                <h3 class="mt-5 font-bold">Choisissez</h3>
+                                <p class="mt-2 text-sm leading-6 text-slate-300">Découvrez les articles et leurs vendeurs.</p>
+                            </div>
+                            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-200" aria-hidden="true">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg>
+                                </span>
+                                <h3 class="mt-5 font-bold">Connectez-vous</h3>
+                                <p class="mt-2 text-sm leading-6 text-slate-300">Créez un compte pour commencer votre expérience.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="border-t border-slate-100 bg-white">
+            <div class="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-7 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+                <a href="#accueil" class="flex items-center gap-3">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-extrabold text-white">S</span>
+                    <span class="font-bold text-slate-900">Somba Market</span>
+                </a>
+                <p class="text-sm text-slate-500">Le marché près de chez vous.</p>
+                <div class="flex gap-5 text-sm font-medium text-slate-600">
+                    <a href="#boutique" class="transition hover:text-indigo-600">Boutique</a>
+                    @if (Route::has('login'))
+                        <a href="{{ route('login') }}" class="transition hover:text-indigo-600">Connexion</a>
+                    @endif
+                    @if (Route::has('register'))
+                        <a href="{{ route('register') }}" class="transition hover:text-indigo-600">Inscription</a>
+                    @endif
+                </div>
+            </div>
+            <p class="border-t border-slate-100 py-4 text-center text-xs text-slate-400">© {{ date('Y') }} Somba Market. Catalogue de démonstration.</p>
+        </footer>
     </body>
 </html>
