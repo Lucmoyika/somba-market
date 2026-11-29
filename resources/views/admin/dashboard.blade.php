@@ -36,10 +36,18 @@
                 </a>
             </div>
 
-            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+            <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <a href="{{ route('admin.categories.index') }}" class="rounded-2xl border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:bg-slate-800">
                     <p class="font-bold text-slate-900 dark:text-white">Catégories</p>
                     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Créer, modifier, activer ou désactiver les catégories.</p>
+                </a>
+                <a href="{{ route('admin.stores.index') }}" class="rounded-2xl border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:bg-slate-800">
+                    <p class="font-bold text-slate-900 dark:text-white">Boutiques</p>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Examiner, activer ou suspendre les boutiques.</p>
+                </a>
+                <a href="{{ route('admin.products.index') }}" class="rounded-2xl border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:bg-slate-800">
+                    <p class="font-bold text-slate-900 dark:text-white">Produits</p>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Publier ou archiver les produits réels.</p>
                 </a>
                 <a href="{{ route('vendors.index') }}" class="rounded-2xl border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:bg-slate-800">
                     <p class="font-bold text-slate-900 dark:text-white">Commerçants</p>

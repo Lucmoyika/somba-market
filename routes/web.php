@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\StoreController as AdminStoreController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
@@ -112,6 +114,12 @@ Route::middleware([
         ->group(function () {
             Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
             Route::resource('categories', AdminCategoryController::class)->except('show');
+            Route::get('/stores', [AdminStoreController::class, 'index'])->name('stores.index');
+            Route::patch('/stores/{store}/activate', [AdminStoreController::class, 'activate'])->name('stores.activate');
+            Route::patch('/stores/{store}/suspend', [AdminStoreController::class, 'suspend'])->name('stores.suspend');
+            Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
+            Route::patch('/products/{product}/activate', [AdminProductController::class, 'activate'])->name('products.activate');
+            Route::patch('/products/{product}/archive', [AdminProductController::class, 'archive'])->name('products.archive');
         });
 
     Route::prefix('vendor')
