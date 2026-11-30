@@ -80,6 +80,18 @@ Alpine.data('publicCatalog', (products, allCategory, initialCategory = allCatego
         }
     },
 
+    formatTotal(price, quantity, currency) {
+        const unitPriceInCents = Math.round(Number(price) * 100);
+        const safeQuantity = Math.max(1, Math.trunc(Number(quantity) || 1));
+        const total = unitPriceInCents * safeQuantity / 100;
+        const formattedTotal = new Intl.NumberFormat(document.documentElement.lang, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(total);
+
+        return `${formattedTotal} ${currency}`;
+    },
+
     matches(product) {
         const term = this.query.trim().toLocaleLowerCase();
         const text = [product.name, product.category, product.vendor].join(' ').toLocaleLowerCase();

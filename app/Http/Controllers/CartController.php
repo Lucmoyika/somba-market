@@ -26,6 +26,7 @@ class CartController extends Controller
     {
         $validated = $request->validate([
             'quantity' => ['sometimes', 'required', 'integer', 'min:1'],
+            'buy_now' => ['sometimes', 'boolean'],
         ], [
             'quantity.integer' => __('Enter a valid quantity.'),
             'quantity.min' => __('Enter a quantity of at least one.'),
@@ -50,6 +51,10 @@ class CartController extends Controller
 
         $cart[$productId] = $newQuantity;
         $request->session()->put('cart', $cart);
+
+        if ($request->boolean('buy_now')) {
+            return to_route('customer.checkout.create');
+        }
 
         return to_route('cart.index')->with('success', __('Product added to your cart.'));
     }

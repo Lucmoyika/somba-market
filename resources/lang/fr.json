@@ -494,5 +494,11 @@
     "Switch to light theme": "Passer au thème clair",
     "Switch to dark theme": "Passer au thème sombre",
     "Toggle navigation menu": "Afficher ou masquer le menu de navigation",
-    "Quantity": "Quantité"
+    "Quantity": "Quantité",
+    "Selected total": "Total sélectionné",
+    "Decrease quantity": "Diminuer la quantité",
+    "Increase quantity": "Augmenter la quantité",
+    "Buy now": "Acheter maintenant",
+    "Demo preview only.": "Aperçu de démonstration uniquement.",
+    "Demo products cannot be purchased.": "Les produits de démonstration ne peuvent pas être achetés."
 }

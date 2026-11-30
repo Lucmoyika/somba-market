@@ -108,7 +108,7 @@ class CatalogController extends Controller
         return [
             [
                 'name' => __('Fresh produce basket'),
-                'slug' => null,
+                'slug' => 'demo-fresh-produce-basket',
                 'category' => __('Food'),
                 'vendor' => __('Sample store'),
                 'price' => '18500.00',
@@ -120,7 +120,7 @@ class CatalogController extends Controller
             ],
             [
                 'name' => __('Freshly ground coffee'),
-                'slug' => null,
+                'slug' => 'demo-freshly-ground-coffee',
                 'category' => __('Food'),
                 'vendor' => __('Sample store'),
                 'price' => '12000.00',
@@ -132,7 +132,7 @@ class CatalogController extends Controller
             ],
             [
                 'name' => __('Artisan bread'),
-                'slug' => null,
+                'slug' => 'demo-artisan-bread',
                 'category' => __('Food'),
                 'vendor' => __('Sample store'),
                 'price' => '4500.00',
@@ -144,7 +144,7 @@ class CatalogController extends Controller
             ],
             [
                 'name' => __('Urban backpack'),
-                'slug' => null,
+                'slug' => 'demo-urban-backpack',
                 'category' => __('Fashion'),
                 'vendor' => __('Sample store'),
                 'price' => '32000.00',
@@ -156,7 +156,7 @@ class CatalogController extends Controller
             ],
             [
                 'name' => __('Everyday sneakers'),
-                'slug' => null,
+                'slug' => 'demo-everyday-sneakers',
                 'category' => __('Fashion'),
                 'vendor' => __('Sample store'),
                 'price' => '48000.00',
@@ -168,7 +168,7 @@ class CatalogController extends Controller
             ],
             [
                 'name' => __('Wireless headphones'),
-                'slug' => null,
+                'slug' => 'demo-wireless-headphones',
                 'category' => __('Electronics'),
                 'vendor' => __('Sample store'),
                 'price' => '67500.00',
@@ -180,7 +180,7 @@ class CatalogController extends Controller
             ],
             [
                 'name' => __('Table lamp'),
-                'slug' => null,
+                'slug' => 'demo-table-lamp',
                 'category' => __('Home goods'),
                 'vendor' => __('Sample store'),
                 'price' => '27000.00',
@@ -192,7 +192,7 @@ class CatalogController extends Controller
             ],
             [
                 'name' => __('Minimalist watch'),
-                'slug' => null,
+                'slug' => 'demo-minimalist-watch',
                 'category' => __('Fashion'),
                 'vendor' => __('Sample store'),
                 'price' => '55000.00',

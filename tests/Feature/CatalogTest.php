@@ -92,7 +92,11 @@ class CatalogTest extends TestCase
             ->assertOk()
             ->assertSee('https://example.test/category.jpg', false)
             ->assertSee('Products in Alimentation')
-            ->assertSee('Previous categories');
+            ->assertSee('Previous categories')
+            ->assertSee('Selected total')
+            ->assertSee('Buy now')
+            ->assertSee('name="quantity"', false)
+            ->assertSee('name="buy_now" value="1"', false);
     }
 
     public function test_public_catalog_and_product_details_support_french_and_english(): void
@@ -102,11 +106,19 @@ class CatalogTest extends TestCase
             ->assertOk()
             ->assertSee('Shop')
             ->assertSee('Finds you don’t want to miss')
+            ->assertSee('Buy now')
             ->assertSee('FR')
             ->assertSee('EN');
 
         $this->withSession(['locale' => 'fr'])
-            ->get(route('products.show', 'produit-reel'))
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Acheter maintenant')
+            ->assertSee('Total sélectionné')
+            ->assertSee('Diminuer la quantité')
+            ->assertSee('Augmenter la quantité');
+
+        $this->get(route('products.show', 'produit-reel'))
             ->assertOk()
             ->assertSee('Retour à la boutique')
             ->assertSee('Vendu par')
@@ -123,12 +135,16 @@ class CatalogTest extends TestCase
             ->get(route('home'))
             ->assertOk()
             ->assertSee('Fresh produce basket')
+            ->assertSee('Buy now')
+            ->assertSee('Demo products cannot be purchased.')
             ->assertSee('Demo catalog.');
 
         $this->withSession(['locale' => 'fr'])
             ->get(route('home'))
             ->assertOk()
             ->assertSee('Panier de produits frais')
+            ->assertSee('Acheter maintenant')
+            ->assertSee('Les produits de démonstration ne peuvent pas être achetés.')
             ->assertSee('Catalogue de démonstration.');
     }
 

@@ -494,5 +494,11 @@
     "Switch to light theme": "Switch to light theme",
     "Switch to dark theme": "Switch to dark theme",
     "Toggle navigation menu": "Toggle navigation menu",
-    "Quantity": "Quantity"
+    "Quantity": "Quantity",
+    "Selected total": "Selected total",
+    "Decrease quantity": "Decrease quantity",
+    "Increase quantity": "Increase quantity",
+    "Buy now": "Buy now",
+    "Demo preview only.": "Demo preview only.",
+    "Demo products cannot be purchased.": "Demo products cannot be purchased."
 }

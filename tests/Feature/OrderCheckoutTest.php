@@ -61,7 +61,7 @@ class OrderCheckoutTest extends TestCase
     public function test_a_guest_can_add_update_and_remove_a_real_catalog_product_from_the_cart(): void
     {
         $this->withSession(['locale' => 'en'])
-            ->post(route('cart.items.store', $this->firstProduct), ['quantity' => 2])
+            ->post(route('cart.items.store', $this->firstProduct), ['quantity' => 2, 'buy_now' => 0])
             ->assertRedirect(route('cart.index'))
             ->assertSessionHas('cart', [$this->firstProduct->id => 2]);
 
@@ -85,6 +85,30 @@ class OrderCheckoutTest extends TestCase
         $this->withSession(['cart' => [$this->firstProduct->id => 1]])
             ->get(route('customer.checkout.create'))
             ->assertRedirect(route('login'));
+    }
+
+    public function test_quick_buy_keeps_the_selected_quantity_and_still_requires_sign_in(): void
+    {
+        $this->post(route('cart.items.store', $this->firstProduct), [
+            'quantity' => 2,
+            'buy_now' => 1,
+        ])
+            ->assertRedirect(route('customer.checkout.create'))
+            ->assertSessionHas('cart', [$this->firstProduct->id => 2]);
+
+        $this->get(route('customer.checkout.create'))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_a_customer_can_quick_buy_and_go_directly_to_checkout(): void
+    {
+        $this->actingAs($this->customer)
+            ->post(route('cart.items.store', $this->firstProduct), [
+                'quantity' => 2,
+                'buy_now' => 1,
+            ])
+            ->assertRedirect(route('customer.checkout.create'))
+            ->assertSessionHas('cart', [$this->firstProduct->id => 2]);
     }
 
     public function test_order_amounts_are_calculated_without_float_rounding(): void

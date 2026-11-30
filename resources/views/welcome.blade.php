@@ -187,6 +187,7 @@
                     <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                         @foreach ($products as $product)
                             <article
+                                x-data="{ quantity: 1 }"
                                 x-show="matches(@js($product))"
                                 class="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl hover:shadow-slate-900/10"
                             >
@@ -199,19 +200,15 @@
                                     >
                                     <span class="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-sm">{{ $product['is_demo'] ? __('Demo') : ($product['stock'] > 0 ? __('In stock') : __('Out of stock')) }}</span>
                                     <span class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700">{{ $product['category'] }}</span>
-                                    @unless ($product['is_demo'])
-                                        <div class="catalog-card-actions absolute inset-x-3 top-12 flex justify-end gap-2 opacity-100 transition duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100">
+                                    <div class="catalog-card-actions absolute inset-x-3 top-12 flex justify-end gap-2 opacity-100 transition duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100">
+                                            @if ($product['is_demo'])
+                                                <button type="button" disabled aria-label="{{ __('Demo preview only.') }}" title="{{ __('Demo preview only.') }}" class="flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-full bg-white/80 text-slate-400 shadow-lg">
+                                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                                                </button>
+                                            @else
                                             <a href="{{ route('products.show', $product['slug']) }}" aria-label="{{ __('View product') }}: {{ $product['name'] }}" title="{{ __('View product') }}" class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg transition duration-200 hover:scale-110 hover:bg-orange-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
                                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
                                             </a>
-                                            @if ($product['stock'] > 0)
-                                                <form method="POST" action="{{ route('cart.items.store', $product['id']) }}">
-                                                    @csrf
-                                                    <input type="hidden" name="quantity" value="1">
-                                                    <button type="submit" aria-label="{{ __('Add to cart') }}: {{ $product['name'] }}" title="{{ __('Add to cart') }}" class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg transition duration-200 hover:scale-110 hover:bg-orange-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
-                                                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.4 12.2a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 8H6"/><path stroke-linecap="round" d="M12 10v6m-3-3h6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-                                                    </button>
-                                                </form>
                                             @endif
                                             <button
                                                 type="button"
@@ -224,8 +221,7 @@
                                             >
                                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7a4.5 4.5 0 018.8-1.2 4.5 4.5 0 018.8 1.2Z"/></svg>
                                             </button>
-                                        </div>
-                                    @endunless
+                                    </div>
                                 </div>
                                 <div class="p-4">
                                     <p class="text-xs font-medium text-slate-500">{{ $product['vendor'] }}</p>
@@ -234,13 +230,73 @@
                                         <p class="font-extrabold text-slate-950">{{ number_format($product['price'], 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }} <span class="text-sm font-semibold text-slate-500">{{ $product['currency'] }}</span></p>
                                         @if ($product['is_demo'])
                                             <span class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-500">{{ __('Sample') }}</span>
-                                        @else
-                                            <a href="{{ route('products.show', $product['slug']) }}" class="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-3 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-600 hover:text-white" aria-label="{{ __('Discover :name', ['name' => $product['name']]) }}">
-                                                {{ __('Discover') }}
-                                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-                                            </a>
                                         @endif
                                     </div>
+                                        <div class="mt-4 flex items-center justify-between gap-3">
+                                            <span class="text-xs font-semibold text-slate-500">{{ __('Selected total') }}</span>
+                                            <span x-text="formatTotal(@js($product['price']), quantity, @js($product['currency']))" aria-live="polite" class="text-sm font-extrabold text-slate-950"></span>
+                                        </div>
+                                        @if ($product['stock'] > 0)
+                                            <div class="mt-4 flex items-center justify-between gap-3">
+                                                <span class="text-sm font-semibold text-slate-700">{{ __('Quantity') }}</span>
+                                                <div role="group" aria-label="{{ __('Quantity') }}" class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
+                                                    <button
+                                                        type="button"
+                                                        x-on:click="quantity = Math.max(1, quantity - 1)"
+                                                        x-bind:disabled="quantity <= 1"
+                                                        aria-label="{{ __('Decrease quantity') }}"
+                                                        class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-700 transition hover:bg-white hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40"
+                                                    ><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+                                                    <input
+                                                        type="number"
+                                                        name="quantity"
+                                                        @if (! $product['is_demo']) form="quick-buy-{{ $product['id'] }}" @endif
+                                                        min="1"
+                                                        max="{{ $product['stock'] }}"
+                                                        step="1"
+                                                        value="1"
+                                                        x-model.number="quantity"
+                                                        x-on:change="quantity = Math.min({{ (int) $product['stock'] }}, Math.max(1, Math.trunc(Number($event.target.value) || 1)))"
+                                                        aria-label="{{ __('Quantity') }}"
+                                                        class="w-12 border-0 bg-transparent p-0 text-center text-sm font-bold text-slate-900 focus:ring-0"
+                                                    >
+                                                    <button
+                                                        type="button"
+                                                        x-on:click="quantity = Math.min({{ (int) $product['stock'] }}, quantity + 1)"
+                                                        x-bind:disabled="quantity >= {{ (int) $product['stock'] }}"
+                                                        aria-label="{{ __('Increase quantity') }}"
+                                                        class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-700 transition hover:bg-white hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40"
+                                                    ><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg></button>
+                                                </div>
+                                            </div>
+                                            @if ($product['is_demo'])
+                                                <div class="mt-4 grid grid-cols-2 gap-2">
+                                                    <button type="button" disabled title="{{ __('Demo products cannot be purchased.') }}" class="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2.5 text-xs font-bold text-slate-500">
+                                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.4 12.2a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 8H6"/><path stroke-linecap="round" d="M12 10v6m-3-3h6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+                                                        {{ __('Add to cart') }}
+                                                    </button>
+                                                    <button type="button" disabled title="{{ __('Demo products cannot be purchased.') }}" class="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-slate-300 px-2.5 py-2.5 text-xs font-bold text-slate-600">
+                                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4M12 3l2.4 1.7 2.9-.1.9 2.7 2.3 1.8-1 2.7.6 2.8-2.5 1.5-1.3 2.6-2.9-.5L12 21l-2.4-1.7-2.9.1-.9-2.7-2.3-1.8 1-2.7-.6-2.8 2.5-1.5 1.3-2.6 2.9.5L12 3Z"/></svg>
+                                                        {{ __('Buy now') }}
+                                                    </button>
+                                                </div>
+                                                <p class="mt-2 text-center text-xs text-slate-500">{{ __('Demo products cannot be purchased.') }}</p>
+                                            @else
+                                            <form id="quick-buy-{{ $product['id'] }}" method="POST" action="{{ route('cart.items.store', $product['id']) }}" class="mt-4 grid grid-cols-2 gap-2">
+                                                @csrf
+                                                <button type="submit" name="buy_now" value="0" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-2.5 py-2.5 text-xs font-bold text-orange-800 transition hover:border-orange-500 hover:bg-orange-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50">
+                                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.4 12.2a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 8H6"/><path stroke-linecap="round" d="M12 10v6m-3-3h6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+                                                    {{ __('Add to cart') }}
+                                                </button>
+                                                <button type="submit" name="buy_now" value="1" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-2.5 py-2.5 text-xs font-bold text-white transition hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50">
+                                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4M12 3l2.4 1.7 2.9-.1.9 2.7 2.3 1.8-1 2.7.6 2.8-2.5 1.5-1.3 2.6-2.9-.5L12 21l-2.4-1.7-2.9.1-.9-2.7-2.3-1.8 1-2.7-.6-2.8 2.5-1.5 1.3-2.6 2.9.5L12 3Z"/></svg>
+                                                    {{ __('Buy now') }}
+                                                </button>
+                                            </form>
+                                            @endif
+                                        @else
+                                            <p class="mt-4 rounded-xl bg-slate-100 px-3 py-2 text-center text-xs font-semibold text-slate-500">{{ __('Out of stock') }}</p>
+                                        @endif
                                 </div>
                             </article>
                         @endforeach
