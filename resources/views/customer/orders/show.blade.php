@@ -11,7 +11,11 @@
         @include('components.public-navigation')
 
         <main class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-            <a href="{{ route('customer.orders.index') }}" class="text-sm font-semibold text-orange-700 hover:text-orange-900">← {{ __('Back to my orders') }}</a>
+            <x-public-breadcrumbs :items="[
+                ['label' => __('Home'), 'url' => route('home')],
+                ['label' => __('My orders'), 'url' => route('customer.orders.index')],
+                ['label' => $order->order_number],
+            ]" />
             <div class="mt-5 flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <p class="text-sm font-semibold text-slate-500">{{ __('Order') }}</p>

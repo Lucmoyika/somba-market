@@ -3,9 +3,48 @@ import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
 
-Alpine.data('publicCatalog', (products, allCategory) => ({
+Alpine.data('publicTheme', () => ({
+    dark: false,
+    openMenu: null,
+    mobileOpen: false,
+    cartOpen: false,
+
+    toggleMenu(menu) {
+        this.openMenu = this.openMenu === menu ? null : menu;
+    },
+
+    init() {
+        try {
+            this.dark = window.localStorage.getItem('theme') === 'dark';
+        } catch (error) {
+            console.error('Unable to read the saved theme preference.', error);
+        }
+
+        this.applyTheme();
+    },
+
+    toggleTheme() {
+        this.dark = !this.dark;
+        this.applyTheme();
+
+        try {
+            window.localStorage.setItem('theme', this.dark ? 'dark' : 'light');
+        } catch (error) {
+            console.error('Unable to save the theme preference.', error);
+        }
+    },
+
+    applyTheme() {
+        document.documentElement.classList.toggle('dark', this.dark);
+        document.documentElement.classList.toggle('light', !this.dark);
+        document.body.classList.toggle('dark', this.dark);
+        document.body.classList.toggle('light', !this.dark);
+    },
+}));
+
+Alpine.data('publicCatalog', (products, allCategory, initialCategory = allCategory) => ({
     query: '',
-    activeCategory: allCategory,
+    activeCategory: initialCategory,
     products,
     favorites: [],
 

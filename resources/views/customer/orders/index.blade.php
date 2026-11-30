@@ -11,6 +11,10 @@
         @include('components.public-navigation')
 
         <main class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <x-public-breadcrumbs :items="[
+                ['label' => __('Home'), 'url' => route('home')],
+                ['label' => __('My orders')],
+            ]" />
             <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 class="text-3xl font-extrabold tracking-tight text-slate-950">{{ __('My orders') }}</h1>

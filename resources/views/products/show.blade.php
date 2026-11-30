@@ -15,6 +15,11 @@
         @include('components.public-navigation')
 
         <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <x-public-breadcrumbs :items="[
+                ['label' => __('Home'), 'url' => route('home')],
+                ['label' => __('All products'), 'url' => route('home') . '#boutique'],
+                ['label' => $product->name],
+            ]" />
             <a href="{{ route('home') }}#boutique" class="mb-5 inline-flex items-center gap-2 rounded-xl bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-700 transition hover:bg-orange-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12" /></svg>
                 {{ __('Back to the shop') }}

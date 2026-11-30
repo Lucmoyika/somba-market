@@ -60,13 +60,15 @@ class OrderCheckoutTest extends TestCase
 
     public function test_a_guest_can_add_update_and_remove_a_real_catalog_product_from_the_cart(): void
     {
-        $this->post(route('cart.items.store', $this->firstProduct), ['quantity' => 2])
+        $this->withSession(['locale' => 'en'])
+            ->post(route('cart.items.store', $this->firstProduct), ['quantity' => 2])
             ->assertRedirect(route('cart.index'))
             ->assertSessionHas('cart', [$this->firstProduct->id => 2]);
 
         $this->get(route('cart.index'))
             ->assertOk()
             ->assertSee('First product')
+            ->assertSee('Sign in to place your order. Your cart will be kept.')
             ->assertSee('value="2"', false);
 
         $this->patch(route('cart.items.update', $this->firstProduct), ['quantity' => 3])
@@ -76,6 +78,13 @@ class OrderCheckoutTest extends TestCase
         $this->delete(route('cart.items.destroy', $this->firstProduct))
             ->assertRedirect(route('cart.index'))
             ->assertSessionMissing('cart');
+    }
+
+    public function test_a_guest_is_redirected_to_sign_in_before_checkout(): void
+    {
+        $this->withSession(['cart' => [$this->firstProduct->id => 1]])
+            ->get(route('customer.checkout.create'))
+            ->assertRedirect(route('login'));
     }
 
     public function test_order_amounts_are_calculated_without_float_rounding(): void

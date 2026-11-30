@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class CatalogController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $products = Product::query()
             ->availableForPurchase()
@@ -34,17 +37,70 @@ class CatalogController extends Controller
             $products = $this->demoProducts();
         }
 
-        $categories = collect($products)
-            ->pluck('category')
-            ->unique()
-            ->sort()
-            ->prepend(__('All'))
+        $navigationCategories = Category::query()
+            ->where('is_active', true)
+            ->whereHas('products', fn ($query) => $query->availableForPurchase())
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug'])
+            ->map(fn (Category $category) => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'slug' => $category->slug,
+            ])
+            ->all();
+
+        if ($navigationCategories === []) {
+            $navigationCategories = collect($products)
+                ->groupBy('category')
+                ->map(fn ($items, string $name) => [
+                    'name' => $name,
+                    'slug' => Str::slug($name),
+                ])
+                ->values()
+                ->all();
+        }
+
+        $categoryImages = Product::query()
+            ->availableForPurchase()
+            ->whereNotNull('image_url')
+            ->selectRaw('MAX(products.id) as id')
+            ->groupBy('products.category_id')
+            ->pluck('id');
+        $categoryImages = Product::query()
+            ->whereKey($categoryImages)
+            ->pluck('image_url', 'category_id');
+        $featuredProductsByCategory = collect($products)->keyBy('category');
+        $categoryCards = collect($navigationCategories)
+            ->map(fn (array $category) => [
+                'name' => $category['name'],
+                'slug' => $category['slug'],
+                'image' => ($category['id'] ?? null) !== null
+                    ? $categoryImages->get($category['id']) ?? data_get($featuredProductsByCategory->get($category['name']), 'image')
+                    : data_get($featuredProductsByCategory->get($category['name']), 'image'),
+            ])
             ->values()
             ->all();
 
+        $categories = collect($categoryCards)
+            ->pluck('name')
+            ->prepend(__('All'))
+            ->all();
+        $requestedCategory = $request->query('category');
+        $selectedCategory = is_string($requestedCategory)
+            ? collect($categoryCards)->firstWhere('slug', $requestedCategory)
+            : null;
+        $activeCategory = $selectedCategory['name'] ?? __('All');
+
         $hasDemoProducts = collect($products)->contains('is_demo', true);
 
-        return view('welcome', compact('categories', 'products', 'hasDemoProducts'));
+        return view('welcome', compact(
+            'activeCategory',
+            'categories',
+            'categoryCards',
+            'hasDemoProducts',
+            'navigationCategories',
+            'products',
+        ));
     }
 
     private function demoProducts(): array

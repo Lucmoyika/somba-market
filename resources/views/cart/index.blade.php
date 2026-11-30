@@ -11,8 +11,11 @@
         @include('components.public-navigation')
 
         <main class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <x-public-breadcrumbs :items="[
+                ['label' => __('Home'), 'url' => route('home')],
+                ['label' => __('Your cart')],
+            ]" />
             <div class="mb-8">
-                <a href="{{ route('home') }}#boutique" class="text-sm font-semibold text-orange-700 hover:text-orange-900">{{ __('Continue shopping') }}</a>
                 <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950">{{ __('Your cart') }}</h1>
                 <p class="mt-2 text-slate-600">{{ __('Review items from each store before placing your orders.') }}</p>
             </div>
@@ -34,6 +37,12 @@
                     <a href="{{ route('home') }}#boutique" class="sombra-btn-primary mt-6 inline-flex rounded-xl px-5 py-3">{{ __('Explore the shop') }}</a>
                 </section>
             @else
+                @guest
+                    <div role="status" class="mb-5 flex flex-col gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900 sm:flex-row sm:items-center sm:justify-between">
+                        <p>{{ __('Sign in to place your order. Your cart will be kept.') }}</p>
+                        <a href="{{ route('customer.checkout.create') }}" class="shrink-0 font-bold text-orange-800 underline decoration-orange-400 underline-offset-4 hover:text-orange-950">{{ __('Log in to continue') }}</a>
+                    </div>
+                @endguest
                 @if (! $canCheckout)
                     <div role="status" class="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                         {{ __('Some items are unavailable or have changed. Update or remove them before checkout. Products from the same store must use the same currency.') }}

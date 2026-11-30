@@ -172,6 +172,107 @@ body {
     color: var(--sombra-primary-dark);
 }
 
+.public-market.dark {
+    color-scheme: dark;
+    --sombra-bg: #0f172a;
+    --sombra-surface: #111827;
+    --sombra-surface-soft: #1e293b;
+    --sombra-border: rgba(148, 163, 184, 0.24);
+    --sombra-text: #f8fafc;
+    background-color: var(--sombra-bg);
+    color: var(--sombra-text);
+}
+
+.public-market.dark .public-header,
+.public-market.dark .bg-white,
+.public-market.dark .bg-white\/95 {
+    background-color: #111827;
+}
+
+.public-market.dark .bg-slate-50,
+.public-market.dark .bg-slate-100 {
+    background-color: #1e293b;
+}
+
+.public-market.dark #accueil {
+    background-color: #111827;
+}
+
+.public-market.dark #boutique {
+    background-color: #0f172a;
+}
+
+.public-market.dark .text-slate-950,
+.public-market.dark .text-slate-900,
+.public-market.dark .text-slate-800,
+.public-market.dark .text-slate-700 {
+    color: #f8fafc;
+}
+
+.public-market.dark .text-slate-600,
+.public-market.dark .text-slate-500 {
+    color: #cbd5e1;
+}
+
+.public-market.dark .border-slate-100,
+.public-market.dark .border-slate-200,
+.public-market.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #334155;
+}
+
+.public-market.dark .bg-orange-50,
+.public-market.dark .bg-orange-50\/60 {
+    background-color: #431407;
+}
+
+.public-market.dark .bg-orange-100 {
+    background-color: #7c2d12;
+}
+
+.public-market.dark .text-orange-700,
+.public-market.dark .text-orange-800 {
+    color: #fdba74;
+}
+
+.public-market.dark .text-orange-900 {
+    color: #ffedd5;
+}
+
+.public-market.dark .border-orange-100 {
+    border-color: #7c2d12;
+}
+
+.public-market.dark .hover\:bg-orange-50:hover,
+.public-market.dark .hover\:bg-orange-100:hover {
+    background-color: #7c2d12;
+}
+
+.public-market.dark .hover\:text-orange-700:hover,
+.public-market.dark .group:hover .group-hover\:text-orange-700 {
+    color: #fdba74;
+}
+
+.public-market.dark .sombra-btn-secondary {
+    background-color: #1e293b;
+    border-color: #475569;
+    color: #f8fafc;
+}
+
+.public-market.dark .sombra-input {
+    background-color: var(--sombra-surface-soft);
+    border-color: var(--sombra-border);
+    color: var(--sombra-text);
+}
+
+.public-market .sombra-category-track {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.public-market .sombra-category-track::-webkit-scrollbar {
+    display: none;
+}
+
 @media (hover: none) {
     .public-market .catalog-card-actions {
         opacity: 1;

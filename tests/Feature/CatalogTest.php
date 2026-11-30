@@ -81,6 +81,20 @@ class CatalogTest extends TestCase
             ->assertSee('Add to favorites');
     }
 
+    public function test_category_carousel_uses_product_images_and_accepts_a_category_filter(): void
+    {
+        Product::query()->where('slug', 'produit-reel')->update([
+            'image_url' => 'https://example.test/category.jpg',
+        ]);
+
+        $this->withSession(['locale' => 'en'])
+            ->get(route('home', ['category' => 'alimentation']))
+            ->assertOk()
+            ->assertSee('https://example.test/category.jpg', false)
+            ->assertSee('Products in Alimentation')
+            ->assertSee('Previous categories');
+    }
+
     public function test_public_catalog_and_product_details_support_french_and_english(): void
     {
         $this->withSession(['locale' => 'en'])
@@ -96,6 +110,7 @@ class CatalogTest extends TestCase
             ->assertOk()
             ->assertSee('Retour à la boutique')
             ->assertSee('Vendu par')
+            ->assertSee('Parcourir par catégorie')
             ->assertSee('FR')
             ->assertSee('EN');
     }

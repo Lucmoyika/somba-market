@@ -11,6 +11,11 @@
         @include('components.public-navigation')
 
         <main class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <x-public-breadcrumbs :items="[
+                ['label' => __('Home'), 'url' => route('home')],
+                ['label' => __('Your cart'), 'url' => route('cart.index')],
+                ['label' => __('Delivery details')],
+            ]" />
             <div class="mb-8">
                 <h1 class="text-3xl font-extrabold tracking-tight text-slate-950">{{ __('Delivery details') }}</h1>
                 <p class="mt-2 text-slate-600">{{ __('A separate order will be created for each store in your cart.') }}</p>

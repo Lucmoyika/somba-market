@@ -33,9 +33,11 @@
                                 {{ __('Explore the shop') }}
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
                             </a>
+                            @guest
                             @if (Route::has('register'))
                                 <a href="{{ route('register') }}" class="sombra-btn-secondary rounded-xl px-5 py-3">{{ __('Sell on Somba') }}</a>
                             @endif
+                            @endguest
                         </div>
                         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600">
                             <span class="inline-flex items-center gap-2">
@@ -85,7 +87,19 @@
                 </div>
             </section>
 
-            <section id="categories" class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+            <section
+                id="categories"
+                x-data="{
+                    selectedCategory: @js($activeCategory),
+                    scrollCategories(direction) {
+                        this.$refs.categoryTrack.scrollBy({
+                            left: direction * this.$refs.categoryTrack.clientWidth * 0.8,
+                            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                        });
+                    },
+                }"
+                class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"
+            >
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p class="sombra-section-title">{{ __('Discover') }}</p>
@@ -97,27 +111,47 @@
                     </a>
                 </div>
 
-                <div class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                    @foreach (array_slice($categories, 1) as $category)
+                @if (count($categoryCards) > 0)
+                    <div class="mt-6 flex items-center justify-end gap-2">
+                        <button type="button" x-on:click="scrollCategories(-1)" aria-controls="category-carousel" aria-label="{{ __('Previous categories') }}" class="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <button type="button" x-on:click="scrollCategories(1)" aria-controls="category-carousel" aria-label="{{ __('Next categories') }}" class="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+                    <div id="category-carousel" x-ref="categoryTrack" role="region" aria-label="{{ __('Browse categories') }}" class="sombra-category-track mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
+                        @foreach ($categoryCards as $category)
                         <button
                             type="button"
-                            x-data
-                            x-on:click="$dispatch('somba-category', @js($category)); document.getElementById('boutique').scrollIntoView({ behavior: 'smooth' })"
-                            class="group flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg hover:shadow-orange-950/5 sm:p-5"
+                            x-on:click="selectedCategory = @js($category['name']); $dispatch('somba-category', @js($category['name'])); document.getElementById('boutique').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })"
+                            x-bind:aria-pressed="selectedCategory === @js($category['name'])"
+                            x-bind:class="selectedCategory === @js($category['name']) ? 'border-orange-500 ring-2 ring-orange-500/20' : 'border-slate-200 hover:border-orange-300'"
+                            class="group relative w-56 shrink-0 snap-start overflow-hidden rounded-2xl border bg-white text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 sm:w-64"
                         >
-                            <span class="font-bold text-slate-800 group-hover:text-orange-700">{{ $category }}</span>
-                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 transition group-hover:bg-orange-600 group-hover:text-white" aria-hidden="true">
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                            @if ($category['image'])
+                                <img src="{{ $category['image'] }}" alt="{{ __('Products in :category', ['category' => $category['name']]) }}" loading="lazy" class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-40">
+                            @else
+                                <div class="flex h-36 items-center justify-center bg-gradient-to-br from-orange-100 to-amber-50 text-orange-700 sm:h-40" aria-hidden="true">
+                                    <svg class="h-12 w-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v7H4zM13 14h7v7h-7z"/></svg>
+                                </div>
+                            @endif
+                            <span class="flex items-center justify-between gap-2 px-4 py-3.5">
+                                <span class="truncate font-bold text-slate-800 group-hover:text-orange-700">{{ $category['name'] }}</span>
+                                <svg class="h-4 w-4 shrink-0 text-orange-600 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
                             </span>
                         </button>
-                    @endforeach
-                </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="mt-6 rounded-2xl border border-dashed border-slate-300 px-5 py-8 text-center text-sm text-slate-600">{{ __('Categories will appear here as local stores add products.') }}</p>
+                @endif
             </section>
 
             <section id="boutique" class="bg-slate-50 py-14 sm:py-16">
                 <div
                     class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-                    x-data="publicCatalog(@js($products), @js(__('All')))"
+                    x-data="publicCatalog(@js($products), @js(__('All')), @js($activeCategory))"
                     x-on:somba-category.window="activeCategory = $event.detail"
                 >
                     <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
