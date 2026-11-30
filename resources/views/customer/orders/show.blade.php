@@ -3,23 +3,15 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#4f46e5">
+        <meta name="theme-color" content="#f97316">
         <title>{{ $order->order_number }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <header class="border-b border-slate-100 bg-white">
-            <nav class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8" aria-label="{{ __('Main navigation') }}">
-                <a href="{{ route('home') }}" class="flex items-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 font-extrabold text-white">S</span>
-                    <span class="font-extrabold text-slate-950">{{ config('app.name', 'Somba Market') }}</span>
-                </a>
-                <a href="{{ route('customer.orders.index') }}" class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">{{ __('My orders') }}</a>
-            </nav>
-        </header>
+    <body class="public-market min-h-screen bg-slate-50 text-slate-900 antialiased">
+        @include('components.public-navigation')
 
         <main class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-            <a href="{{ route('customer.orders.index') }}" class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">← {{ __('Back to my orders') }}</a>
+            <a href="{{ route('customer.orders.index') }}" class="text-sm font-semibold text-orange-700 hover:text-orange-900">← {{ __('Back to my orders') }}</a>
             <div class="mt-5 flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <p class="text-sm font-semibold text-slate-500">{{ __('Order') }}</p>
@@ -66,7 +58,7 @@
                     @if ($order->canBeCancelledByCustomer())
                         <form method="POST" action="{{ route('customer.orders.cancel', $order) }}" class="mt-6 border-t border-slate-100 pt-5">
                             @csrf
-                            <button type="submit" class="w-full rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50">{{ __('Cancel order') }}</button>
+                            <button type="submit" class="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40">{{ __('Cancel order') }}</button>
                         </form>
                     @endif
                 </aside>

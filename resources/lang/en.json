@@ -469,5 +469,10 @@
     "Enter a phone number for delivery.": "Enter a phone number for delivery.",
     "Enter the delivery address.": "Enter the delivery address.",
     "Cancelled": "Cancelled",
-    "The order total is too large to process.": "The order total is too large to process."
+    "The order total is too large to process.": "The order total is too large to process.",
+    "Add to favorites": "Add to favorites",
+    "Remove from favorites": "Remove from favorites",
+    "View product": "View product",
+    "Open cart preview": "Open cart preview",
+    "View cart": "View cart"
 }

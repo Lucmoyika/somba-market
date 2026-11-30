@@ -3,23 +3,12 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#4f46e5">
+        <meta name="theme-color" content="#f97316">
         <title>{{ __('My orders') }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <header class="border-b border-slate-100 bg-white">
-            <nav class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8" aria-label="{{ __('Main navigation') }}">
-                <a href="{{ route('home') }}" class="flex items-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 font-extrabold text-white">S</span>
-                    <span class="font-extrabold text-slate-950">{{ config('app.name', 'Somba Market') }}</span>
-                </a>
-                <div class="flex items-center gap-4">
-                    <a href="{{ route('cart.index') }}" class="text-sm font-semibold text-slate-700 hover:text-indigo-700">{{ __('Cart') }} ({{ array_sum(array_map('intval', session('cart', []))) }})</a>
-                    <a href="{{ route('locale.switch', app()->getLocale() === 'fr' ? 'en' : 'fr') }}" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600">{{ app()->getLocale() === 'fr' ? 'EN' : 'FR' }}</a>
-                </div>
-            </nav>
-        </header>
+    <body class="public-market min-h-screen bg-slate-50 text-slate-900 antialiased">
+        @include('components.public-navigation')
 
         <main class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
             <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -64,7 +53,7 @@
                                             <span class="rounded-full px-3 py-1 text-xs font-bold {{ $order->status === \App\Models\Order::STATUS_CANCELLED ? 'bg-slate-100 text-slate-600' : 'bg-amber-100 text-amber-800' }}">{{ __(\Illuminate\Support\Str::headline($order->status)) }}</span>
                                         </td>
                                         <td class="whitespace-nowrap px-5 py-4 text-right text-sm font-bold text-slate-900">{{ number_format((float) $order->total, 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }} {{ $order->currency }}</td>
-                                        <td class="whitespace-nowrap px-5 py-4 text-right text-sm"><a href="{{ route('customer.orders.show', $order) }}" class="font-semibold text-indigo-700 hover:text-indigo-900">{{ __('View order') }}</a></td>
+                                        <td class="whitespace-nowrap px-5 py-4 text-right text-sm"><a href="{{ route('customer.orders.show', $order) }}" class="inline-flex rounded-lg bg-orange-50 px-3 py-2 font-bold text-orange-700 transition hover:bg-orange-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40">{{ __('View order') }}</a></td>
                                     </tr>
                                 @endforeach
                             </tbody>

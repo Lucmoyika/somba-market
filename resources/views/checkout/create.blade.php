@@ -3,20 +3,12 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#4f46e5">
+        <meta name="theme-color" content="#f97316">
         <title>{{ __('Delivery details') }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <header class="border-b border-slate-100 bg-white">
-            <nav class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8" aria-label="{{ __('Main navigation') }}">
-                <a href="{{ route('home') }}" class="flex items-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 font-extrabold text-white">S</span>
-                    <span class="font-extrabold text-slate-950">{{ config('app.name', 'Somba Market') }}</span>
-                </a>
-                <a href="{{ route('cart.index') }}" class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">{{ __('Back to cart') }}</a>
-            </nav>
-        </header>
+    <body class="public-market min-h-screen bg-slate-50 text-slate-900 antialiased">
+        @include('components.public-navigation')
 
         <main class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
             <div class="mb-8">
@@ -49,7 +41,7 @@
                             @error('delivery_address')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                         </div>
                     </div>
-                    <p class="mt-5 rounded-xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-6 text-indigo-900">{{ __('No online payment is collected in this first checkout step. The seller will follow up about payment and delivery.') }}</p>
+                    <p class="mt-5 rounded-xl border border-orange-100 bg-orange-50 p-4 text-sm leading-6 text-orange-900">{{ __('No online payment is collected in this first checkout step. The seller will follow up about payment and delivery.') }}</p>
                     <button type="submit" class="sombra-btn-primary mt-6 w-full justify-center rounded-xl px-5 py-3">{{ __('Place orders') }}</button>
                 </form>
 

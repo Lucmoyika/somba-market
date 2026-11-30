@@ -65,6 +65,22 @@ class CatalogTest extends TestCase
             ->assertSee('Boutique réelle');
     }
 
+    public function test_the_public_navigation_preview_shows_products_from_the_session_cart(): void
+    {
+        $product = Product::query()->where('slug', 'produit-reel')->firstOrFail();
+
+        $this->withSession([
+            'locale' => 'en',
+            'cart' => [$product->id => 2],
+        ])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Open cart preview')
+            ->assertSee('View cart')
+            ->assertSee('2 ×')
+            ->assertSee('Add to favorites');
+    }
+
     public function test_public_catalog_and_product_details_support_french_and_english(): void
     {
         $this->withSession(['locale' => 'en'])

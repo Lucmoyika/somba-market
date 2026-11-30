@@ -16,6 +16,7 @@ class CatalogController extends Controller
             ->take(8)
             ->get()
             ->map(fn (Product $product) => [
+                'id' => $product->id,
                 'name' => $product->name,
                 'slug' => $product->slug,
                 'category' => $product->category->name,

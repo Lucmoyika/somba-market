@@ -469,5 +469,10 @@
     "Enter a phone number for delivery.": "Saisissez un numéro de téléphone pour la livraison.",
     "Enter the delivery address.": "Saisissez l’adresse de livraison.",
     "Cancelled": "Annulée",
-    "The order total is too large to process.": "Le montant de la commande est trop élevé pour être traité."
+    "The order total is too large to process.": "Le montant de la commande est trop élevé pour être traité.",
+    "Add to favorites": "Ajouter aux favoris",
+    "Remove from favorites": "Retirer des favoris",
+    "View product": "Voir le produit",
+    "Open cart preview": "Ouvrir l’aperçu du panier",
+    "View cart": "Voir le panier"
 }

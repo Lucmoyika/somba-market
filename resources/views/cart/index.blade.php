@@ -3,31 +3,16 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#4f46e5">
+        <meta name="theme-color" content="#f97316">
         <title>{{ __('Your cart') }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <header class="border-b border-slate-100 bg-white">
-            <nav class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8" aria-label="{{ __('Main navigation') }}">
-                <a href="{{ route('home') }}" class="flex items-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 font-extrabold text-white">S</span>
-                    <span class="font-extrabold text-slate-950">{{ config('app.name', 'Somba Market') }}</span>
-                </a>
-                <div class="flex items-center gap-3">
-                    @auth
-                        @if (auth()->user()->hasRole('customer'))
-                            <a href="{{ route('customer.orders.index') }}" class="text-sm font-semibold text-slate-700 hover:text-indigo-700">{{ __('My orders') }}</a>
-                        @endif
-                    @endauth
-                    <a href="{{ route('locale.switch', app()->getLocale() === 'fr' ? 'en' : 'fr') }}" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600">{{ app()->getLocale() === 'fr' ? 'EN' : 'FR' }}</a>
-                </div>
-            </nav>
-        </header>
+    <body class="public-market min-h-screen bg-slate-50 text-slate-900 antialiased">
+        @include('components.public-navigation')
 
         <main class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
             <div class="mb-8">
-                <a href="{{ route('home') }}#boutique" class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">{{ __('Continue shopping') }}</a>
+                <a href="{{ route('home') }}#boutique" class="text-sm font-semibold text-orange-700 hover:text-orange-900">{{ __('Continue shopping') }}</a>
                 <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950">{{ __('Your cart') }}</h1>
                 <p class="mt-2 text-slate-600">{{ __('Review items from each store before placing your orders.') }}</p>
             </div>
@@ -106,7 +91,7 @@
                                                     @method('PATCH')
                                                     <label class="sr-only" for="quantity-{{ $product->id }}">{{ __('Quantity') }}</label>
                                                     <input id="quantity-{{ $product->id }}" type="number" name="quantity" value="{{ min($item['quantity'], $product->stock) }}" min="1" max="{{ $product->stock }}" required class="sombra-input w-20 rounded-lg">
-                                                    <button type="submit" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-indigo-200 hover:text-indigo-700">{{ __('Update') }}</button>
+                                                    <button type="submit" class="rounded-lg bg-orange-50 px-3 py-2 text-sm font-bold text-orange-700 transition hover:bg-orange-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40">{{ __('Update') }}</button>
                                                 </form>
                                             @else
                                                 <span class="text-sm text-slate-500">{{ __('Quantity: :quantity', ['quantity' => $item['quantity']]) }}</span>
@@ -115,7 +100,7 @@
                                             <form method="POST" action="{{ route('cart.items.destroy', $item['product_id']) }}">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="text-sm font-semibold text-rose-700 hover:text-rose-900">{{ __('Remove') }}</button>
+                                                <button type="submit" class="rounded-lg bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40">{{ __('Remove') }}</button>
                                             </form>
                                         </div>
                                     </article>
@@ -126,7 +111,7 @@
                 </div>
 
                 <div class="mt-7 flex flex-col-reverse items-stretch justify-between gap-3 sm:flex-row sm:items-center">
-                    <a href="{{ route('home') }}#boutique" class="rounded-xl border border-slate-200 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-700 hover:border-indigo-200 hover:text-indigo-700">{{ __('Continue shopping') }}</a>
+                    <a href="{{ route('home') }}#boutique" class="rounded-xl border border-slate-200 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-700 hover:border-orange-200 hover:text-orange-700">{{ __('Continue shopping') }}</a>
                     @if ($canCheckout)
                         <a href="{{ route('customer.checkout.create') }}" class="sombra-btn-primary justify-center rounded-xl px-6 py-3">{{ __('Proceed to checkout') }}</a>
                     @else
