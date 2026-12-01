@@ -46,6 +46,8 @@ class StoreController extends Controller
             'address' => ['nullable', 'string', 'max:1000'],
             'city' => ['nullable', 'string', 'max:120'],
             'province' => ['nullable', 'string', 'max:120'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
         ]);
 
         $vendor = $request->user()->vendor;
@@ -79,6 +81,8 @@ class StoreController extends Controller
             'address' => ['nullable', 'string', 'max:1000'],
             'city' => ['nullable', 'string', 'max:120'],
             'province' => ['nullable', 'string', 'max:120'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
         ]);
 
         $validated['slug'] = $this->uniqueSlug($validated['name'], $store);

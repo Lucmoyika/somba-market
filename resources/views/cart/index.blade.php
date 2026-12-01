@@ -53,21 +53,36 @@
                     @foreach ($groups as $group)
                         @php
                             $storeName = $group->first()['product']?->store?->name ?? __('Unavailable products');
-                            $availableItems = $group->filter(fn (array $item) => $item['available'] && $item['product'] !== null);
-                            $currencyGroups = $availableItems
-                                ->filter(fn (array $item) => $item['line_total'] !== null)
-                                ->groupBy(fn (array $item) => $item['product']->currency);
+                            $cartUiItems = $group
+                                ->filter(fn (array $item) => $item['purchasable'] && $item['product'] !== null && $item['product']->stock > 0)
+                                ->map(fn (array $item) => [
+                                    'id' => $item['product_id'],
+                                    'price' => (string) $item['product']->price,
+                                    'currency' => $item['product']->currency,
+                                    'quantity' => min($item['quantity'], $item['product']->stock),
+                                    'stock' => $item['product']->stock,
+                                ])
+                                ->values()
+                                ->all();
+                            $currencyGroups = collect($cartUiItems)->groupBy('currency');
                         @endphp
-                        <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+                        <section x-data="cartGroup(@js($cartUiItems))" class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
                             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
                                 <div>
                                     <p class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ __('Order from') }}</p>
                                     <h2 class="mt-1 text-lg font-bold text-slate-900">{{ $storeName }}</h2>
                                 </div>
                                 @foreach ($currencyGroups as $currency => $currencyItems)
+                                    @php
+                                        $subtotalParts = $currencyItems
+                                            ->map(fn (array $item) => \App\Support\Money::multiply($item['price'], $item['quantity']));
+                                        $subtotal = $subtotalParts->contains(null)
+                                            ? null
+                                            : \App\Support\Money::sum($subtotalParts->all());
+                                    @endphp
                                     <p class="text-right text-sm font-semibold text-slate-700">
                                         {{ __('Subtotal') }}:
-                                        <span class="font-extrabold text-slate-950">{{ number_format((float) \App\Support\Money::sum($currencyItems->pluck('line_total')->all()), 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }} {{ $currency }}</span>
+                                        <span x-text="subtotal(@js($currency))" class="font-extrabold text-slate-950">{{ $subtotal === null ? '—' : number_format((float) $subtotal, 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') . ' ' . $currency }}</span>
                                     </p>
                                 @endforeach
                             </div>
@@ -86,6 +101,10 @@
                                                 <h3 class="truncate font-bold text-slate-900">{{ $product?->name ?? __('Product no longer available') }}</h3>
                                                 @if ($product)
                                                     <p class="mt-1 text-sm text-slate-500">{{ number_format((float) $product->price, 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }} {{ $product->currency }}</p>
+                                                    @if ($item['purchasable'])
+                                                        @php($lineTotal = \App\Support\Money::multiply($product->price, min($item['quantity'], $product->stock)))
+                                                        <p class="mt-1 text-sm font-semibold text-slate-700">{{ __('Line total') }}: <span x-text="lineTotal({{ $item['product_id'] }})">{{ $lineTotal === null ? '—' : number_format((float) $lineTotal, 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') . ' ' . $product->currency }}</span></p>
+                                                    @endif
                                                 @endif
                                                 @unless ($item['available'])
                                                     <p class="mt-1 text-sm font-medium text-rose-700">{{ __('This product is no longer available in the requested quantity.') }}</p>
@@ -95,11 +114,19 @@
 
                                         <div class="flex items-center justify-between gap-4 sm:justify-end">
                                             @if ($item['purchasable'] && $product && $product->stock > 0)
-                                                <form method="POST" action="{{ route('cart.items.update', $product) }}" class="flex items-center gap-2">
+                                                <form method="POST" action="{{ route('cart.items.update', $product) }}" class="flex flex-wrap items-center gap-2">
                                                     @csrf
                                                     @method('PATCH')
                                                     <label class="sr-only" for="quantity-{{ $product->id }}">{{ __('Quantity') }}</label>
-                                                    <input id="quantity-{{ $product->id }}" type="number" name="quantity" value="{{ min($item['quantity'], $product->stock) }}" min="1" max="{{ $product->stock }}" required class="sombra-input w-20 rounded-lg">
+                                                    <div role="group" aria-label="{{ __('Quantity') }}" class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
+                                                        <button type="button" x-on:click="setQuantity({{ $product->id }}, quantities[{{ $product->id }}] - 1)" x-bind:disabled="quantities[{{ $product->id }}] <= 1" aria-label="{{ __('Decrease quantity') }}" class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition hover:bg-white hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40">
+                                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg>
+                                                        </button>
+                                                        <input id="quantity-{{ $product->id }}" type="number" name="quantity" x-model.number="quantities[{{ $product->id }}]" x-on:change="setQuantity({{ $product->id }}, $event.target.value)" value="{{ min($item['quantity'], $product->stock) }}" min="1" max="{{ $product->stock }}" required class="w-14 border-0 bg-transparent p-0 text-center text-sm font-bold text-slate-900 focus:ring-0">
+                                                        <button type="button" x-on:click="setQuantity({{ $product->id }}, quantities[{{ $product->id }}] + 1)" x-bind:disabled="quantities[{{ $product->id }}] >= {{ $product->stock }}" aria-label="{{ __('Increase quantity') }}" class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition hover:bg-white hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40">
+                                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
+                                                        </button>
+                                                    </div>
                                                     <button type="submit" class="rounded-lg bg-orange-50 px-3 py-2 text-sm font-bold text-orange-700 transition hover:bg-orange-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40">{{ __('Update') }}</button>
                                                 </form>
                                             @else

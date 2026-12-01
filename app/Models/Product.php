@@ -29,6 +29,7 @@ class Product extends Model
         'stock',
         'image_url',
         'is_demo',
+        'is_featured',
         'status',
     ];
 
@@ -40,6 +41,7 @@ class Product extends Model
             'price' => 'decimal:2',
             'stock' => 'integer',
             'is_demo' => 'boolean',
+            'is_featured' => 'boolean',
             'status' => 'string',
         ];
     }
@@ -62,8 +64,8 @@ class Product extends Model
     public function scopeAvailableForPurchase(Builder $query): Builder
     {
         return $query
-            ->where('status', self::STATUS_ACTIVE)
-            ->where('is_demo', false)
+            ->where('products.status', self::STATUS_ACTIVE)
+            ->where('products.is_demo', false)
             ->whereHas('category', fn (Builder $categoryQuery) => $categoryQuery->where('is_active', true))
             ->whereHas('store', function (Builder $storeQuery) {
                 $storeQuery->where('status', Store::STATUS_ACTIVE)

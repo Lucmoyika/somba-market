@@ -4,9 +4,12 @@ namespace App\Providers;
 
 use App\Models\Category;
 use App\Services\CartService;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\View as ViewInstance;
 use Illuminate\Support\ServiceProvider;
+use SocialiteProviders\Facebook\FacebookExtendSocialite;
+use SocialiteProviders\Manager\SocialiteWasCalled;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,6 +23,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen(SocialiteWasCalled::class, [FacebookExtendSocialite::class, 'handle']);
+
         View::composer('components.public-navigation', function (ViewInstance $view): void {
             $cartItems = app(CartService::class)->items(request()->session()->get('cart', []));
 

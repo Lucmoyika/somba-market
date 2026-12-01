@@ -4,12 +4,13 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\StoreController as AdminStoreController;
-use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
+use App\Http\Controllers\Customer\VendorApplicationController;
 use App\Http\Controllers\Delivery\DashboardController as DeliveryDashboardController;
 use App\Http\Controllers\SuperAdmin\AdminController as SuperAdminAdminController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
@@ -26,6 +27,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'index'])->name('home');
+Route::post('/nearby-location', [CatalogController::class, 'storeLocation'])->name('catalog.location.store');
+Route::delete('/nearby-location', [CatalogController::class, 'clearLocation'])->name('catalog.location.destroy');
+Route::get('/boutiques/{slug}', [CatalogController::class, 'showStore'])->name('stores.show');
 Route::get('/produits/{slug}', [CatalogController::class, 'show'])->name('products.show');
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart/items/{productId}', [CartController::class, 'store'])->whereNumber('productId')->name('cart.items.store');
@@ -43,8 +47,18 @@ Route::get('/locale/{locale}', function ($locale) {
 })->name('locale.switch');
 
 Route::middleware('guest')->group(function () {
-    Route::get('/auth/google', [GoogleController::class, 'redirectToProvider'])->name('google.login');
-    Route::get('/auth/google/callback', [GoogleController::class, 'handleCallback'])->name('google.callback');
+    Route::get('/auth/google', [SocialAuthController::class, 'redirectToProvider'])
+        ->defaults('provider', 'google')
+        ->name('google.login');
+    Route::get('/auth/google/callback', [SocialAuthController::class, 'handleCallback'])
+        ->defaults('provider', 'google')
+        ->name('google.callback');
+    Route::get('/auth/facebook', [SocialAuthController::class, 'redirectToProvider'])
+        ->defaults('provider', 'facebook')
+        ->name('facebook.login');
+    Route::get('/auth/facebook/callback', [SocialAuthController::class, 'handleCallback'])
+        ->defaults('provider', 'facebook')
+        ->name('facebook.callback');
 });
 
 // Temporary route to create a local admin user (only in local environment)
@@ -114,10 +128,10 @@ Route::middleware([
         return match (true) {
             $user?->hasRole('super_admin') => redirect()->route('super-admin.dashboard'),
             $user?->hasRole('admin') && $user?->can('vendors.view') => redirect()->route('admin.dashboard'),
-            $user?->hasRole('vendor') => redirect()->route('vendor.dashboard'),
-            $user?->hasRole('customer') => redirect()->route('customer.dashboard'),
             $user?->hasRole('delivery') => redirect()->route('delivery.dashboard'),
             $user?->hasRole('support') => redirect()->route('support.dashboard'),
+            $user?->hasRole('vendor') => redirect()->route('vendor.dashboard'),
+            $user?->hasRole('customer') => redirect()->route('customer.dashboard'),
             default => view('dashboard'),
         };
     })->name('dashboard');
@@ -133,6 +147,7 @@ Route::middleware([
             Route::get('/products', [AdminProductController::class, 'index'])->middleware('permission:products.moderate')->name('products.index');
             Route::patch('/products/{product}/activate', [AdminProductController::class, 'activate'])->middleware('permission:products.moderate')->name('products.activate');
             Route::patch('/products/{product}/archive', [AdminProductController::class, 'archive'])->middleware('permission:products.moderate')->name('products.archive');
+            Route::patch('/products/{product}/featured', [AdminProductController::class, 'toggleFeatured'])->middleware('permission:products.moderate')->name('products.featured');
         });
 
     Route::prefix('super-admin')
@@ -185,6 +200,8 @@ Route::middleware([
         ->middleware('role:customer')
         ->group(function () {
             Route::get('/dashboard', CustomerDashboardController::class)->name('dashboard');
+            Route::get('/vendor-application', [VendorApplicationController::class, 'create'])->name('vendor-application.create');
+            Route::post('/vendor-application', [VendorApplicationController::class, 'store'])->name('vendor-application.store');
             Route::get('/orders', [CustomerOrderController::class, 'index'])
                 ->middleware('permission:orders.view')
                 ->name('orders.index');

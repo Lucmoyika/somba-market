@@ -27,6 +27,8 @@ class Store extends Model
         'address',
         'city',
         'province',
+        'latitude',
+        'longitude',
         'status',
     ];
 
@@ -34,6 +36,8 @@ class Store extends Model
     {
         return [
             'vendor_id' => 'integer',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
             'status' => 'string',
         ];
     }

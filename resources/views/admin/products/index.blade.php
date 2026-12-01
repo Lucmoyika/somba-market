@@ -52,10 +52,20 @@
                                     <span class="rounded-full px-3 py-1 text-xs font-bold {{ $product->status === 'active' ? 'bg-emerald-50 text-emerald-700' : ($product->status === 'draft' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600') }}">
                                         {{ __(match ($product->status) { 'active' => 'Publié', 'draft' => 'Brouillon', 'archived' => 'Archivé', default => $product->status }) }}
                                     </span>
+                                    @if ($product->is_featured)
+                                        <span class="mt-2 inline-flex rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700">{{ __('Featured') }}</span>
+                                    @endif
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
                                         @if (Auth::user()->can('products.moderate'))
+                                            @if ($product->is_featured || ($product->status === 'active' && $product->stock > 0 && $product->store->isActive() && $product->store->vendor->isActive() && $product->category->is_active))
+                                                <form method="POST" action="{{ route('admin.products.featured', $product) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="text-orange-700 hover:text-orange-900">{{ $product->is_featured ? __('Remove from featured') : __('Feature on storefront') }}</button>
+                                                </form>
+                                            @endif
                                             @if ($product->status !== 'active')
                                                 <form method="POST" action="{{ route('admin.products.activate', $product) }}">
                                                     @csrf

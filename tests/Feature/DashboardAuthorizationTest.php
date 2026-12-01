@@ -54,6 +54,20 @@ class DashboardAuthorizationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_customer_dashboard_is_a_customer_account_page_with_order_actions(): void
+    {
+        $user = User::factory()->create()->assignRole('customer');
+
+        $this->actingAs($user)
+            ->withSession(['locale' => 'en'])
+            ->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertSee('Customer space')
+            ->assertSee('Recent orders')
+            ->assertSee('Continue shopping')
+            ->assertDontSee('Total Vendors');
+    }
+
     public function test_delivery_can_access_delivery_dashboard(): void
     {
         $user = User::factory()->create()->assignRole('delivery');

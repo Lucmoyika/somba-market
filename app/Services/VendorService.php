@@ -7,6 +7,7 @@ use App\Models\Vendor;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 class VendorService
 {
@@ -16,8 +17,10 @@ class VendorService
             $this->ensureUniqueUserId($data['user_id'] ?? null);
 
             $attributes = $this->prepareAttributes($data);
+            $vendor = Vendor::create($attributes);
+            $this->syncAccessRole($vendor);
 
-            return Vendor::create($attributes);
+            return $vendor;
         });
     }
 
@@ -27,6 +30,7 @@ class VendorService
             $attributes = $this->prepareAttributes($data, $vendor);
             $vendor->fill($attributes);
             $vendor->save();
+            $this->syncAccessRole($vendor);
 
             return $vendor;
         });
@@ -37,6 +41,7 @@ class VendorService
         return DB::transaction(function () use ($vendor): Vendor {
             $vendor->status = Vendor::STATUS_ACTIVE;
             $vendor->save();
+            $this->syncAccessRole($vendor);
 
             return $vendor;
         });
@@ -47,6 +52,7 @@ class VendorService
         return DB::transaction(function () use ($vendor): Vendor {
             $vendor->status = Vendor::STATUS_SUSPENDED;
             $vendor->save();
+            $this->syncAccessRole($vendor);
 
             return $vendor;
         });
@@ -108,6 +114,22 @@ class VendorService
         $exists = Vendor::query()->where('user_id', $userId)->exists();
         if ($exists) {
             throw ValidationException::withMessages(['user_id' => 'This user is already associated with a vendor.']);
+        }
+    }
+
+    private function syncAccessRole(Vendor $vendor): void
+    {
+        $role = Role::findOrCreate('vendor', 'web');
+        $user = $vendor->user;
+
+        if ($vendor->isActive()) {
+            $user->assignRole($role);
+
+            return;
+        }
+
+        if ($user->hasRole($role)) {
+            $user->removeRole($role);
         }
     }
 }

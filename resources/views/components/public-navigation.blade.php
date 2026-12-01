@@ -1,8 +1,12 @@
 @php($cartCount = array_sum(array_map('intval', session('cart', []))))
-<header
+<div
     x-data="publicTheme"
+    x-on:keydown.escape.window="openMenu = null; mobileOpen = false; closeAuth()"
+    x-on:somba-auth.window="openAuth($event.detail)"
+    x-effect="document.body.classList.toggle('overflow-hidden', authModalOpen)"
+>
+<header
     x-on:mouseleave="openMenu = null"
-    x-on:keydown.escape.window="openMenu = null; mobileOpen = false"
     class="public-header sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm shadow-slate-900/5 backdrop-blur"
 >
     <nav class="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-6 lg:px-8" aria-label="{{ __('Main navigation') }}">
@@ -34,6 +38,14 @@
                                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v7H4zM13 14h7v7h-7z"/></svg></span>
                                 <span><span class="block text-sm font-bold text-slate-900">{{ __('Browse categories') }}</span><span class="mt-1 block text-xs text-slate-500">{{ __('Find the right section faster.') }}</span></span>
                             </a>
+                            <a href="{{ route('home') }}#boutiques" class="mt-1 flex items-start gap-3 rounded-xl p-3 transition hover:bg-orange-50">
+                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h18l-2 10H5L3 10Z"/><path d="M5 10 7 4h10l2 6M9 10v10m6-10v10"/></svg></span>
+                                <span><span class="block text-sm font-bold text-slate-900">{{ __('Local stores') }}</span><span class="mt-1 block text-xs text-slate-500">{{ __('Find stores, addresses, and directions.') }}</span></span>
+                            </a>
+                            <a href="{{ route('home') }}#favoris" class="mt-1 flex items-start gap-3 rounded-xl p-3 transition hover:bg-orange-50">
+                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7a4.5 4.5 0 018.8-1.2 4.5 4.5 0 018.8 1.2Z"/></svg></span>
+                                <span><span class="block text-sm font-bold text-slate-900">{{ __('Your favorites') }}</span><span class="mt-1 block text-xs text-slate-500">{{ __('Keep a shortlist of products you like.') }}</span></span>
+                            </a>
                             <a href="{{ route('home') }}#fonctionnement" class="mt-1 flex items-start gap-3 rounded-xl p-3 transition hover:bg-orange-50">
                                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span>
                                 <span><span class="block text-sm font-bold text-slate-900">{{ __('How it works') }}</span><span class="mt-1 block text-xs text-slate-500">{{ __('Learn about shopping on Somba Market.') }}</span></span>
@@ -42,23 +54,26 @@
                         <div class="rounded-xl bg-slate-50 p-4">
                             <p class="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{{ __('Your marketplace') }}</p>
                             @auth
-                                <a href="{{ route('dashboard') }}" class="mt-3 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('My account') }}<span class="ml-auto">→</span></a>
-                                @if (auth()->user()->hasRole('customer'))
+                                @if (auth()->user()->hasAnyRole(['super_admin', 'admin', 'delivery', 'support']))
+                                    <a href="{{ route('dashboard') }}" class="mt-3 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('My account') }}<span class="ml-auto">→</span></a>
+                                @elseif (auth()->user()->hasRole('customer'))
+                                    <a href="{{ route('customer.dashboard') }}" class="mt-3 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('My account') }}<span class="ml-auto">→</span></a>
                                     <a href="{{ route('customer.orders.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('My orders') }}<span class="ml-auto">→</span></a>
+                                    @if (auth()->user()->hasRole('vendor'))
+                                        <a href="{{ route('vendor.dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('Seller center') }}<span class="ml-auto">→</span></a>
+                                    @else
+                                        <a href="{{ route('customer.vendor-application.create') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('Become a seller') }}<span class="ml-auto">→</span></a>
+                                    @endif
+                                    @if (Route::has('profile.show'))
+                                        <a href="{{ route('profile.show') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('Profile settings') }}<span class="ml-auto">→</span></a>
+                                    @endif
+                                @else
+                                    <a href="{{ route('dashboard') }}" class="mt-3 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('My account') }}<span class="ml-auto">→</span></a>
                                 @endif
                             @else
-                                @if (Route::has('login'))
-                                    <a href="{{ route('login') }}" class="mt-3 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('Log In') }}<span class="ml-auto">→</span></a>
-                                @endif
-                                @if (Route::has('register'))
-                                    <a href="{{ route('register') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('Create account') }}<span class="ml-auto">→</span></a>
-                                @endif
+                                <button type="button" x-on:click="openAuth('login')" class="mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('Log In') }}<span class="ml-auto">→</span></button>
+                                <button type="button" x-on:click="openAuth('register')" class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('Create account') }}<span class="ml-auto">→</span></button>
                             @endauth
-                            @guest
-                            @if (Route::has('register'))
-                                <a href="{{ route('register') }}" class="mt-2 inline-flex w-full items-center justify-center rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600">{{ __('Sell on Somba') }}</a>
-                            @endif
-                            @endguest
                         </div>
                     </div>
                 </div>
@@ -95,12 +110,8 @@
 
         <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
             @guest
-                @if (Route::has('login'))
-                    <a href="{{ route('login') }}" class="hidden rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-orange-700 lg:inline-flex">{{ __('Log In') }}</a>
-                @endif
-                @if (Route::has('register'))
-                    <a href="{{ route('register') }}" class="hidden rounded-xl bg-orange-500 px-3.5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-orange-600 lg:inline-flex">{{ __('Create account') }}</a>
-                @endif
+                <button type="button" x-on:click="openAuth('login')" class="hidden rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-orange-700 lg:inline-flex">{{ __('Log In') }}</button>
+                <button type="button" x-on:click="openAuth('register')" class="hidden rounded-xl bg-orange-500 px-3.5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-orange-600 lg:inline-flex">{{ __('Create account') }}</button>
             @endguest
 
             @auth
@@ -112,9 +123,21 @@
                     </button>
                     <div x-cloak x-show="accountOpen" x-transition class="absolute right-0 top-full z-50 w-56 pt-2">
                         <div class="rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-                            <a href="{{ route('dashboard') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('My account') }}</a>
-                            @if (auth()->user()->hasRole('customer'))
+                            @if (auth()->user()->hasAnyRole(['super_admin', 'admin', 'delivery', 'support']))
+                                <a href="{{ route('dashboard') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('My account') }}</a>
+                            @elseif (auth()->user()->hasRole('customer'))
+                                <a href="{{ route('customer.dashboard') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('My account') }}</a>
                                 <a href="{{ route('customer.orders.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('My orders') }}</a>
+                                @if (auth()->user()->hasRole('vendor'))
+                                    <a href="{{ route('vendor.dashboard') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('Seller center') }}</a>
+                                @else
+                                    <a href="{{ route('customer.vendor-application.create') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('Become a seller') }}</a>
+                                @endif
+                                @if (Route::has('profile.show'))
+                                    <a href="{{ route('profile.show') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('Profile settings') }}</a>
+                                @endif
+                            @else
+                                <a href="{{ route('dashboard') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('My account') }}</a>
                             @endif
                             <form method="POST" action="{{ route('logout') }}" class="border-t border-slate-100 pt-2">
                                 @csrf
@@ -190,6 +213,8 @@
                 <a href="{{ route('home') }}#accueil" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('Home') }}</a>
                 <a href="{{ route('home') }}#boutique" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('All products') }}</a>
                 <a href="{{ route('home') }}#categories" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('Categories') }}</a>
+                <a href="{{ route('home') }}#boutiques" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('Local stores') }}</a>
+                <a href="{{ route('home') }}#favoris" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('Your favorites') }}</a>
                 <a href="{{ route('home') }}#fonctionnement" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('How it works') }}</a>
             </div>
             @if ($navigationCategories !== [])
@@ -204,17 +229,25 @@
             @endif
             <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                 @guest
-                    @if (Route::has('login'))
-                        <a href="{{ route('login') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Log In') }}</a>
-                    @endif
-                    @if (Route::has('register'))
-                        <a href="{{ route('register') }}" class="rounded-lg bg-orange-500 px-3 py-2 text-sm font-bold text-white">{{ __('Create account') }}</a>
-                    @endif
+                    <button type="button" x-on:click="openAuth('login')" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Log In') }}</button>
+                    <button type="button" x-on:click="openAuth('register')" class="rounded-lg bg-orange-500 px-3 py-2 text-sm font-bold text-white">{{ __('Create account') }}</button>
                 @endguest
                 @auth
-                    <a href="{{ route('dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My account') }}</a>
-                    @if (auth()->user()->hasRole('customer'))
+                    @if (auth()->user()->hasAnyRole(['super_admin', 'admin', 'delivery', 'support']))
+                        <a href="{{ route('dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My account') }}</a>
+                    @elseif (auth()->user()->hasRole('customer'))
+                        <a href="{{ route('customer.dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My account') }}</a>
                         <a href="{{ route('customer.orders.index') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My orders') }}</a>
+                        @if (auth()->user()->hasRole('vendor'))
+                            <a href="{{ route('vendor.dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Seller center') }}</a>
+                        @else
+                            <a href="{{ route('customer.vendor-application.create') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Become a seller') }}</a>
+                        @endif
+                        @if (Route::has('profile.show'))
+                            <a href="{{ route('profile.show') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Profile settings') }}</a>
+                        @endif
+                    @else
+                        <a href="{{ route('dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My account') }}</a>
                     @endif
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
@@ -228,4 +261,93 @@
             </div>
         </div>
     </div>
-</header>
+
+    </header>
+
+    @guest
+        <div x-cloak x-show="authModalOpen" x-transition.opacity class="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-sm" role="presentation" x-on:click.self="closeAuth()">
+            <section role="dialog" aria-modal="true" aria-labelledby="public-auth-title" class="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-white/20 bg-white shadow-2xl md:max-w-4xl">
+                <div class="grid md:grid-cols-2">
+                    <aside class="relative hidden min-h-[34rem] flex-col justify-end overflow-hidden bg-slate-950 p-8 text-white md:flex">
+                        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1000&q=85" alt="{{ __('Fresh products at a local market') }}" class="absolute inset-0 h-full w-full object-cover opacity-65">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-slate-950/10"></div>
+                        <div class="relative">
+                            <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-xl font-black text-white shadow-lg shadow-orange-950/30">S</span>
+                            <p class="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-orange-300">{{ __('Your local marketplace') }}</p>
+                            <h3 class="mt-2 text-3xl font-extrabold leading-tight">{{ __('Good finds start close to home.') }}</h3>
+                            <p class="mt-3 max-w-sm text-sm leading-6 text-slate-200">{{ __('Sign in to follow your orders, save favorites, and discover trusted local stores.') }}</p>
+                            <div class="mt-6 flex flex-wrap gap-2 text-xs font-semibold">
+                                <span class="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">{{ __('Local stores') }}</span>
+                                <span class="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">{{ __('Secure checkout') }}</span>
+                            </div>
+                        </div>
+                    </aside>
+                    <div class="mx-auto w-full max-w-md">
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-orange-700">{{ config('app.name', 'Somba Market') }}</p>
+                        <h2 id="public-auth-title" class="mt-1 text-2xl font-extrabold text-slate-950" x-text="authMode === 'login' ? @js(__('Welcome back')) : @js(__('Create your customer account'))"></h2>
+                        <p class="mt-1 text-sm text-slate-500">{{ __('Sign in or create an account without leaving the marketplace.') }}</p>
+                    </div>
+                    <button type="button" x-on:click="closeAuth()" aria-label="{{ __('Close') }}" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-orange-100 hover:text-orange-700">×</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 px-6 pt-5">
+                    <button type="button" x-on:click="openAuth('login')" x-bind:class="authMode === 'login' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="rounded-xl px-4 py-2.5 text-sm font-bold transition">{{ __('Log In') }}</button>
+                    <button type="button" x-on:click="openAuth('register')" x-bind:class="authMode === 'register' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="rounded-xl px-4 py-2.5 text-sm font-bold transition">{{ __('Create account') }}</button>
+                </div>
+
+                <div class="px-6 pb-6 pt-4">
+                    <div x-show="authMode === 'login'">
+                        <x-validation-errors class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" />
+                        @session('status')
+                            <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{{ $value }}</div>
+                        @endsession
+                        <form method="POST" action="{{ route('login') }}" class="space-y-4">
+                            @csrf
+                            <x-social-auth-options />
+                            <label class="block text-sm font-semibold text-slate-700" for="public-login-email">{{ __('Email') }}
+                                <input id="public-login-email" name="email" type="email" value="{{ old('email') }}" required autocomplete="username" autofocus class="sombra-input mt-2">
+                            </label>
+                            <label class="block text-sm font-semibold text-slate-700" for="public-login-password">{{ __('Password') }}
+                                <input id="public-login-password" name="password" type="password" required autocomplete="current-password" class="sombra-input mt-2">
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-slate-600">
+                                <input type="checkbox" name="remember" value="1" class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                                {{ __('Remember me') }}
+                            </label>
+                            <button type="submit" class="sombra-btn-primary w-full justify-center rounded-xl py-3">{{ __('Log in') }}</button>
+                            @if (Route::has('password.request'))
+                                <a href="{{ route('password.request') }}" class="block text-center text-sm font-semibold text-orange-700 hover:text-orange-900">{{ __('Forgot your password?') }}</a>
+                            @endif
+                        </form>
+                    </div>
+
+                    <div x-show="authMode === 'register'">
+                        <x-validation-errors class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" />
+                        <form method="POST" action="{{ route('register') }}" class="space-y-4">
+                            @csrf
+                            <x-social-auth-options />
+                            <label class="block text-sm font-semibold text-slate-700" for="public-register-name">{{ __('Name') }}
+                                <input id="public-register-name" name="name" type="text" value="{{ old('name') }}" required autocomplete="name" class="sombra-input mt-2">
+                            </label>
+                            <label class="block text-sm font-semibold text-slate-700" for="public-register-email">{{ __('Email') }}
+                                <input id="public-register-email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email" class="sombra-input mt-2">
+                            </label>
+                            <label class="block text-sm font-semibold text-slate-700" for="public-register-password">{{ __('Password') }}
+                                <input id="public-register-password" name="password" type="password" required autocomplete="new-password" class="sombra-input mt-2">
+                            </label>
+                            <label class="block text-sm font-semibold text-slate-700" for="public-register-password-confirmation">{{ __('Confirm Password') }}
+                                <input id="public-register-password-confirmation" name="password_confirmation" type="password" required autocomplete="new-password" class="sombra-input mt-2">
+                            </label>
+                            <button type="submit" class="sombra-btn-primary w-full justify-center rounded-xl py-3">{{ __('Create account') }}</button>
+                        </form>
+                        <p class="mt-4 text-center text-xs leading-5 text-slate-500">{{ __('Want to sell? Create a customer account first, then submit a seller application from your account.') }}</p>
+                    </div>
+                </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    @endguest
+</div>

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Fortify\Features;
 use Laravel\Jetstream\Jetstream;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -19,7 +20,11 @@ class RegistrationTest extends TestCase
 
         $response = $this->get('/register');
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('home', ['auth' => 'register'], absolute: false));
+        $this->get(route('home', ['auth' => 'register']))
+            ->assertOk()
+            ->assertSee('role="dialog"', false)
+            ->assertSee('public-register-name', false);
     }
 
     public function test_registration_screen_cannot_be_rendered_if_support_is_disabled(): void
@@ -48,6 +53,11 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('home', absolute: false));
+        $this->assertDatabaseHas('model_has_roles', [
+            'model_id' => auth()->id(),
+            'model_type' => \App\Models\User::class,
+            'role_id' => Role::findByName('customer', 'web')->id,
+        ]);
     }
 }

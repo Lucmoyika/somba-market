@@ -57,8 +57,33 @@ class ProductController extends Controller
             ]);
         }
 
-        $product->update(['status' => Product::STATUS_ARCHIVED]);
+        $product->update([
+            'is_featured' => false,
+            'status' => Product::STATUS_ARCHIVED,
+        ]);
 
         return back()->with('success', __('Le produit a été archivé.'));
+    }
+
+    public function toggleFeatured(Product $product): RedirectResponse
+    {
+        if ($product->is_demo) {
+            return back()->withErrors([
+                'product' => __('Demo products cannot be featured.'),
+            ]);
+        }
+
+        if (! $product->is_featured
+            && ($product->stock < 1 || ! Product::query()->availableForPurchase()->whereKey($product->id)->exists())) {
+            return back()->withErrors([
+                'product' => __('Only published products in stock can be featured.'),
+            ]);
+        }
+
+        $product->update(['is_featured' => ! $product->is_featured]);
+
+        return back()->with('success', $product->is_featured
+            ? __('Product added to featured products.')
+            : __('Product removed from featured products.'));
     }
 }

@@ -14,7 +14,10 @@
     <body class="public-market min-h-screen bg-white text-slate-900 antialiased">
         @include('components.public-navigation')
 
-        <main>
+        <main
+            x-data="publicCatalog(@js($products), @js(__('All')), @js($activeCategory), @js($categorySlugs), @js($activeSearch))"
+            x-on:somba-category.window="activeCategory = $event.detail"
+        >
             <section id="accueil" class="overflow-hidden bg-orange-50/60">
                 <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_0.95fr] lg:items-center lg:px-8 lg:py-20">
                     <div class="relative z-10">
@@ -28,15 +31,28 @@
                         <p class="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
                             {{ __('Discover products from local shops, compare offers, and find your next favorite.') }}
                         </p>
+                        <form method="GET" action="{{ route('home') }}" class="mt-7 max-w-2xl">
+                            <input type="hidden" name="category" value="{{ $activeCategorySlug }}">
+                            <input type="hidden" name="city" value="{{ $activeCity }}">
+                            <label for="marketplace-search" class="mb-2 block text-sm font-bold text-slate-800">{{ __('What are you looking for today?') }}</label>
+                            <div class="flex flex-col gap-2 rounded-2xl border border-orange-200 bg-white p-2 shadow-lg shadow-orange-900/5 sm:flex-row">
+                                <span class="flex min-w-0 flex-1 items-center gap-3 px-3">
+                                    <svg class="h-5 w-5 shrink-0 text-orange-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                                    <input id="marketplace-search" type="search" name="q" value="{{ $activeSearch }}" maxlength="120" placeholder="{{ __('Search products, stores, or categories') }}" class="w-full border-0 bg-transparent py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-0">
+                                </span>
+                                <button type="submit" class="sombra-btn-primary justify-center rounded-xl px-6 py-3">{{ __('Search') }}</button>
+                            </div>
+                            @if ($hasLocation)
+                                <p class="mt-2 text-xs font-medium text-emerald-700">{{ __('Results are ordered by distance from your location.') }}</p>
+                            @endif
+                        </form>
                         <div class="mt-8 flex flex-wrap gap-3">
                             <a href="#boutique" class="sombra-btn-primary gap-2 rounded-xl px-5 py-3">
                                 {{ __('Explore the shop') }}
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
                             </a>
                             @guest
-                            @if (Route::has('register'))
-                                <a href="{{ route('register') }}" class="sombra-btn-secondary rounded-xl px-5 py-3">{{ __('Sell on Somba') }}</a>
-                            @endif
+                                <button type="button" x-on:click="$dispatch('somba-auth', 'register')" class="sombra-btn-secondary rounded-xl px-5 py-3">{{ __('Create account') }}</button>
                             @endguest
                         </div>
                         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600">
@@ -151,8 +167,6 @@
             <section id="boutique" class="bg-slate-50 py-14 sm:py-16">
                 <div
                     class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-                    x-data="publicCatalog(@js($products), @js(__('All')), @js($activeCategory))"
-                    x-on:somba-category.window="activeCategory = $event.detail"
                 >
                     <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
                         <div>
@@ -172,6 +186,52 @@
                         </label>
                     </div>
 
+                    <div class="mt-5 flex flex-wrap items-end gap-3">
+                        <form method="GET" action="{{ route('home') }}" class="flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="category" x-bind:value="categorySlugs[activeCategory] || ''" value="{{ $activeCategorySlug }}">
+                            <input type="hidden" name="q" value="{{ $activeSearch }}">
+                            <label class="block">
+                                <span class="mb-1 block text-xs font-semibold text-slate-600">{{ __('Filter by city') }}</span>
+                                <select name="city" class="sombra-input min-w-48 rounded-xl bg-white py-2.5">
+                                    <option value="">{{ __('All cities') }}</option>
+                                    @foreach ($cityOptions as $city)
+                                        <option value="{{ $city }}" @selected($activeCity === $city)>{{ $city }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <button type="submit" class="sombra-btn-secondary rounded-xl px-4 py-2.5">{{ __('Apply filter') }}</button>
+                        </form>
+
+                        <form
+                            method="POST"
+                            action="{{ route('catalog.location.store') }}"
+                            data-denied-message="{{ __('Location permission was denied. You can still filter by city.') }}"
+                            data-unavailable-message="{{ __('Your location is unavailable. Check your browser permissions and try again.') }}"
+                            x-on:submit.prevent="requestLocation($el)"
+                        >
+                            @csrf
+                            <input type="hidden" name="latitude">
+                            <input type="hidden" name="longitude">
+                            <input type="hidden" name="city" value="{{ $activeCity }}">
+                            <input type="hidden" name="category" x-bind:value="categorySlugs[activeCategory] || ''" value="{{ $activeCategorySlug }}">
+                            <input type="hidden" name="q" value="{{ $activeSearch }}">
+                            <button type="submit" class="sombra-btn-primary rounded-xl px-4 py-2.5">{{ __('Use my location') }}</button>
+                        </form>
+
+                        @if ($hasLocation)
+                            <form method="POST" action="{{ route('catalog.location.destroy') }}">
+                                @csrf
+                                @method('DELETE')
+                                <input type="hidden" name="city" value="{{ $activeCity }}">
+                                <input type="hidden" name="category" value="{{ $activeCategorySlug }}">
+                                <input type="hidden" name="q" value="{{ $activeSearch }}">
+                                <button type="submit" class="sombra-btn-secondary rounded-xl px-4 py-2.5">{{ __('Clear location') }}</button>
+                            </form>
+                            <span class="text-sm font-medium text-emerald-700">{{ __('Sorting by distance') }}</span>
+                        @endif
+                        <p x-cloak x-show="locationMessage" x-text="locationMessage" role="status" class="basis-full text-sm text-rose-700"></p>
+                    </div>
+
                     <div class="mt-6 flex gap-2 overflow-x-auto pb-2" aria-label="{{ __('Filter by category') }}">
                         @foreach ($categories as $category)
                             <button
@@ -184,123 +244,32 @@
                         @endforeach
                     </div>
 
-                    <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                        @foreach ($products as $product)
-                            <article
-                                x-data="{ quantity: 1 }"
-                                x-show="matches(@js($product))"
-                                class="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl hover:shadow-slate-900/10"
-                            >
-                                <div class="relative overflow-hidden bg-slate-100">
-                                    <img
-                                        src="{{ $product['image'] }}"
-                                        alt="{{ $product['alt'] }}"
-                                        loading="lazy"
-                                        class="h-56 w-full object-cover transition duration-500 group-hover:scale-105"
-                                    >
-                                    <span class="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-sm">{{ $product['is_demo'] ? __('Demo') : ($product['stock'] > 0 ? __('In stock') : __('Out of stock')) }}</span>
-                                    <span class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700">{{ $product['category'] }}</span>
-                                    <div class="catalog-card-actions absolute inset-x-3 top-12 flex justify-end gap-2 opacity-100 transition duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100">
-                                            @if ($product['is_demo'])
-                                                <button type="button" disabled aria-label="{{ __('Demo preview only.') }}" title="{{ __('Demo preview only.') }}" class="flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-full bg-white/80 text-slate-400 shadow-lg">
-                                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
-                                                </button>
-                                            @else
-                                            <a href="{{ route('products.show', $product['slug']) }}" aria-label="{{ __('View product') }}: {{ $product['name'] }}" title="{{ __('View product') }}" class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg transition duration-200 hover:scale-110 hover:bg-orange-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
-                                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
-                                            </a>
-                                            @endif
-                                            <button
-                                                type="button"
-                                                x-on:click.stop="toggleFavorite(@js($product['slug']))"
-                                                x-bind:aria-label="isFavorite(@js($product['slug'])) ? @js(__('Remove from favorites')) : @js(__('Add to favorites'))"
-                                                x-bind:aria-pressed="isFavorite(@js($product['slug']))"
-                                                x-bind:title="isFavorite(@js($product['slug'])) ? @js(__('Remove from favorites')) : @js(__('Add to favorites'))"
-                                                x-bind:class="isFavorite(@js($product['slug'])) ? 'bg-orange-500 text-white' : 'bg-white text-slate-900 hover:bg-orange-500 hover:text-white'"
-                                                class="flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition duration-200 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                                            >
-                                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7a4.5 4.5 0 018.8-1.2 4.5 4.5 0 018.8 1.2Z"/></svg>
-                                            </button>
-                                    </div>
+                    @if (count($featuredProducts) > 0)
+                        <div x-show="products.some((product) => product.is_featured && matches(product))" class="mt-6">
+                            <div class="mb-4 flex items-end justify-between gap-3">
+                                <div>
+                                    <h3 class="text-xl font-extrabold text-slate-950">{{ __('Featured products') }}</h3>
+                                    <p class="mt-1 text-sm text-slate-600">{{ __('Handpicked local products, shown first.') }}</p>
                                 </div>
-                                <div class="p-4">
-                                    <p class="text-xs font-medium text-slate-500">{{ $product['vendor'] }}</p>
-                                    <h3 class="mt-1 truncate font-bold text-slate-900">{{ $product['name'] }}</h3>
-                                    <div class="mt-4 flex items-center justify-between gap-3">
-                                        <p class="font-extrabold text-slate-950">{{ number_format($product['price'], 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }} <span class="text-sm font-semibold text-slate-500">{{ $product['currency'] }}</span></p>
-                                        @if ($product['is_demo'])
-                                            <span class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-500">{{ __('Sample') }}</span>
-                                        @endif
-                                    </div>
-                                        <div class="mt-4 flex items-center justify-between gap-3">
-                                            <span class="text-xs font-semibold text-slate-500">{{ __('Selected total') }}</span>
-                                            <span x-text="formatTotal(@js($product['price']), quantity, @js($product['currency']))" aria-live="polite" class="text-sm font-extrabold text-slate-950"></span>
-                                        </div>
-                                        @if ($product['stock'] > 0)
-                                            <div class="mt-4 flex items-center justify-between gap-3">
-                                                <span class="text-sm font-semibold text-slate-700">{{ __('Quantity') }}</span>
-                                                <div role="group" aria-label="{{ __('Quantity') }}" class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
-                                                    <button
-                                                        type="button"
-                                                        x-on:click="quantity = Math.max(1, quantity - 1)"
-                                                        x-bind:disabled="quantity <= 1"
-                                                        aria-label="{{ __('Decrease quantity') }}"
-                                                        class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-700 transition hover:bg-white hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40"
-                                                    ><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-                                                    <input
-                                                        type="number"
-                                                        name="quantity"
-                                                        @if (! $product['is_demo']) form="quick-buy-{{ $product['id'] }}" @endif
-                                                        min="1"
-                                                        max="{{ $product['stock'] }}"
-                                                        step="1"
-                                                        value="1"
-                                                        x-model.number="quantity"
-                                                        x-on:change="quantity = Math.min({{ (int) $product['stock'] }}, Math.max(1, Math.trunc(Number($event.target.value) || 1)))"
-                                                        aria-label="{{ __('Quantity') }}"
-                                                        class="w-12 border-0 bg-transparent p-0 text-center text-sm font-bold text-slate-900 focus:ring-0"
-                                                    >
-                                                    <button
-                                                        type="button"
-                                                        x-on:click="quantity = Math.min({{ (int) $product['stock'] }}, quantity + 1)"
-                                                        x-bind:disabled="quantity >= {{ (int) $product['stock'] }}"
-                                                        aria-label="{{ __('Increase quantity') }}"
-                                                        class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-700 transition hover:bg-white hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40"
-                                                    ><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg></button>
-                                                </div>
-                                            </div>
-                                            @if ($product['is_demo'])
-                                                <div class="mt-4 grid grid-cols-2 gap-2">
-                                                    <button type="button" disabled title="{{ __('Demo products cannot be purchased.') }}" class="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2.5 text-xs font-bold text-slate-500">
-                                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.4 12.2a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 8H6"/><path stroke-linecap="round" d="M12 10v6m-3-3h6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-                                                        {{ __('Add to cart') }}
-                                                    </button>
-                                                    <button type="button" disabled title="{{ __('Demo products cannot be purchased.') }}" class="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-slate-300 px-2.5 py-2.5 text-xs font-bold text-slate-600">
-                                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4M12 3l2.4 1.7 2.9-.1.9 2.7 2.3 1.8-1 2.7.6 2.8-2.5 1.5-1.3 2.6-2.9-.5L12 21l-2.4-1.7-2.9.1-.9-2.7-2.3-1.8 1-2.7-.6-2.8 2.5-1.5 1.3-2.6 2.9.5L12 3Z"/></svg>
-                                                        {{ __('Buy now') }}
-                                                    </button>
-                                                </div>
-                                                <p class="mt-2 text-center text-xs text-slate-500">{{ __('Demo products cannot be purchased.') }}</p>
-                                            @else
-                                            <form id="quick-buy-{{ $product['id'] }}" method="POST" action="{{ route('cart.items.store', $product['id']) }}" class="mt-4 grid grid-cols-2 gap-2">
-                                                @csrf
-                                                <button type="submit" name="buy_now" value="0" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-2.5 py-2.5 text-xs font-bold text-orange-800 transition hover:border-orange-500 hover:bg-orange-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50">
-                                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.4 12.2a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 8H6"/><path stroke-linecap="round" d="M12 10v6m-3-3h6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-                                                    {{ __('Add to cart') }}
-                                                </button>
-                                                <button type="submit" name="buy_now" value="1" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-2.5 py-2.5 text-xs font-bold text-white transition hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50">
-                                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4M12 3l2.4 1.7 2.9-.1.9 2.7 2.3 1.8-1 2.7.6 2.8-2.5 1.5-1.3 2.6-2.9-.5L12 21l-2.4-1.7-2.9.1-.9-2.7-2.3-1.8 1-2.7-.6-2.8 2.5-1.5 1.3-2.6 2.9.5L12 3Z"/></svg>
-                                                    {{ __('Buy now') }}
-                                                </button>
-                                            </form>
-                                            @endif
-                                        @else
-                                            <p class="mt-4 rounded-xl bg-slate-100 px-3 py-2 text-center text-xs font-semibold text-slate-500">{{ __('Out of stock') }}</p>
-                                        @endif
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
+                            </div>
+                            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                                @foreach ($featuredProducts as $product)
+                                    <x-public-product-card :product="$product" />
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    @if (count($regularProducts) > 0)
+                        <div x-show="products.some((product) => !product.is_featured && matches(product))" class="mt-8">
+                            <h3 class="mb-4 text-xl font-extrabold text-slate-950">{{ count($featuredProducts) > 0 ? __('More products') : __('Today’s picks') }}</h3>
+                            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                                @foreach ($regularProducts as $product)
+                                    <x-public-product-card :product="$product" />
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
                     <div x-cloak x-show="!products.some((product) => matches(product))" class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
                         <p class="font-bold text-slate-900">{{ __('No products found') }}</p>
@@ -313,6 +282,82 @@
                 </div>
             </section>
 
+            <section id="favoris" class="scroll-mt-24 mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="sombra-section-title">{{ __('Your shortlist') }}</p>
+                        <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">{{ __('Your favorites') }}</h2>
+                        <p class="mt-1 text-sm text-slate-600">{{ __('Saved on this device for your next visit.') }}</p>
+                    </div>
+                    <a href="#boutique" class="text-sm font-bold text-orange-700 hover:text-orange-900">{{ __('Keep exploring') }} →</a>
+                </div>
+                <div x-cloak x-show="products.some((product) => isFavorite(product.slug))" class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($products as $product)
+                        <x-public-product-card :product="$product" :favorites-only="true" />
+                    @endforeach
+                </div>
+                <div x-cloak x-show="!products.some((product) => isFavorite(product.slug))" class="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
+                    <p class="font-bold text-slate-900">{{ __('No favorites yet') }}</p>
+                    <p class="mt-1 text-sm text-slate-500">{{ __('Tap the heart on a product to save it here on this device.') }}</p>
+                    <a href="#boutique" class="sombra-btn-secondary mt-4 inline-flex rounded-xl px-4 py-2.5">{{ __('Browse products') }}</a>
+                </div>
+            </section>
+
+            <section id="boutiques" class="scroll-mt-24 bg-white py-14 sm:py-16">
+                <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <div class="flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                            <p class="sombra-section-title">{{ __('Explore stores') }}</p>
+                            <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+                                @if ($hasLocation)
+                                    {{ __('Nearby stores') }}
+                                @elseif ($activeCity !== '')
+                                    {{ __('Stores in :city', ['city' => $activeCity]) }}
+                                @else
+                                    {{ __('Discover local stores') }}
+                                @endif
+                            </h2>
+                            <p class="mt-2 text-sm text-slate-600">{{ $hasLocation ? __('Stores with a location are shown first by distance.') : __('Open a store to see its products, address, and contact details.') }}</p>
+                        </div>
+                        @if ($hasLocation)
+                            <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">{{ __('Location enabled') }}</span>
+                        @endif
+                    </div>
+
+                    @if (count($nearbyStores) > 0)
+                        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                            @foreach ($nearbyStores as $store)
+                                <article class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl">
+                                    <a href="{{ route('stores.show', $store['slug']) }}" class="block">
+                                        @if ($store['preview_image'])
+                                            <img src="{{ $store['preview_image'] }}" alt="{{ $store['name'] }}" loading="lazy" class="h-40 w-full object-cover transition duration-500 group-hover:scale-105">
+                                        @else
+                                            <div class="flex h-40 items-center justify-center bg-gradient-to-br from-orange-100 to-amber-50 text-4xl font-black text-orange-700" aria-hidden="true">{{ mb_substr($store['name'], 0, 1) }}</div>
+                                        @endif
+                                        <div class="p-4">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <h3 class="font-extrabold text-slate-950 group-hover:text-orange-700">{{ $store['name'] }}</h3>
+                                                <span class="shrink-0 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-800">{{ trans_choice(':count product|:count products', $store['products_count'], ['count' => $store['products_count']]) }}</span>
+                                            </div>
+                                            <p class="mt-2 min-h-5 text-sm text-slate-500">{{ collect([$store['city'], $store['address']])->filter()->join(' · ') ?: __('Location not provided') }}</p>
+                                            @if ($store['distance_km'] !== null)
+                                                <p class="mt-2 text-xs font-bold text-emerald-700">{{ number_format($store['distance_km'], 1, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }} {{ __('km away') }}</p>
+                                            @endif
+                                            <span class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-orange-700">{{ __('View store') }} <span aria-hidden="true">→</span></span>
+                                        </div>
+                                    </a>
+                                </article>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
+                            <p class="font-bold text-slate-900">{{ __('No stores found for this location yet.') }}</p>
+                            <p class="mt-1 text-sm text-slate-500">{{ __('Try another city or browse all products.') }}</p>
+                        </div>
+                    @endif
+                </div>
+            </section>
+
             <section id="fonctionnement" class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 sm:py-16">
                 <div class="rounded-[2rem] bg-slate-950 px-6 py-10 text-white sm:px-10 lg:px-14 lg:py-12">
                     <div class="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
@@ -320,12 +365,12 @@
                             <p class="text-sm font-bold uppercase tracking-[0.18em] text-orange-300">{{ __('Easy as can be') }}</p>
                             <h2 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">{{ __('Local shopping, one click away.') }}</h2>
                             <p class="mt-4 max-w-lg leading-7 text-slate-300">{{ __('Somba Market brings buyers and local vendors together to make every discovery easier.') }}</p>
-                            @if (Route::has('register'))
-                                <a href="{{ route('register') }}" class="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-orange-700 transition hover:bg-orange-50">
-                                    {{ __('Join Somba Market') }}
+                            @guest
+                                <button type="button" x-on:click="$dispatch('somba-auth', 'register')" class="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-orange-700 transition hover:bg-orange-50">
+                                    {{ __('Create your customer account') }}
                                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-                                </a>
-                            @endif
+                                </button>
+                            @endguest
                         </div>
                         <div class="grid gap-4 sm:grid-cols-3">
                             <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -355,7 +400,7 @@
             </section>
         </main>
 
-        <footer class="border-t border-slate-100 bg-white">
+        <footer x-data="{}" class="border-t border-slate-100 bg-white">
             <div class="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-7 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
                 <a href="#accueil" class="flex items-center gap-3">
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-600 text-sm font-extrabold text-white">S</span>
@@ -375,12 +420,10 @@
                 </div>
                 <div class="flex gap-5 text-sm font-medium text-slate-600">
                     <a href="#boutique" class="transition hover:text-orange-600">{{ __('Shop') }}</a>
-                    @if (Route::has('login'))
-                        <a href="{{ route('login') }}" class="transition hover:text-orange-600">{{ __('Log In') }}</a>
-                    @endif
-                    @if (Route::has('register'))
-                        <a href="{{ route('register') }}" class="transition hover:text-orange-600">{{ __('Sign Up') }}</a>
-                    @endif
+                    @guest
+                        <button type="button" x-on:click="$dispatch('somba-auth', 'login')" class="transition hover:text-orange-600">{{ __('Log In') }}</button>
+                        <button type="button" x-on:click="$dispatch('somba-auth', 'register')" class="transition hover:text-orange-600">{{ __('Create account') }}</button>
+                    @endguest
                 </div>
             </div>
             <p class="border-t border-slate-100 py-4 text-center text-xs text-slate-400">© {{ date('Y') }} {{ config('app.name', 'Somba Market') }}. @if ($hasDemoProducts) {{ __('Demo catalog.') }} @endif</p>

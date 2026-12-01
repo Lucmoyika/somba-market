@@ -31,12 +31,16 @@ class VendorCatalogManagementTest extends TestCase
                 'name' => 'Marché de Goma',
                 'description' => 'Produits locaux.',
                 'city' => 'Goma',
+                'latitude' => '-1.6792',
+                'longitude' => '29.2228',
             ])
             ->assertRedirect(route('vendor.stores.index'));
 
         $store = $vendor->stores()->where('name', 'Marché de Goma')->firstOrFail();
         $this->assertSame(Store::STATUS_PENDING, $store->status);
         $this->assertSame('marche-de-goma', $store->slug);
+        $this->assertSame('-1.6792000', $store->latitude);
+        $this->assertSame('29.2228000', $store->longitude);
 
         $store->update(['status' => Store::STATUS_ACTIVE]);
 
@@ -44,6 +48,8 @@ class VendorCatalogManagementTest extends TestCase
             ->put(route('vendor.stores.update', $store), [
                 'name' => 'Marché central',
                 'city' => 'Goma',
+                'latitude' => '-1.6800',
+                'longitude' => '29.2200',
                 'status' => Store::STATUS_ACTIVE,
             ])
             ->assertRedirect(route('vendor.stores.index'));
@@ -52,7 +58,34 @@ class VendorCatalogManagementTest extends TestCase
             'id' => $store->id,
             'name' => 'Marché central',
             'status' => Store::STATUS_PENDING,
+            'latitude' => '-1.6800000',
+            'longitude' => '29.2200000',
         ]);
+    }
+
+    public function test_store_coordinates_must_be_within_valid_ranges(): void
+    {
+        [$user] = $this->makeVendor();
+
+        $this->actingAs($user)
+            ->post(route('vendor.stores.store'), [
+                'name' => 'Boutique invalide',
+                'latitude' => 91,
+                'longitude' => 181,
+            ])
+            ->assertSessionHasErrors(['latitude', 'longitude']);
+    }
+
+    public function test_store_coordinates_must_be_provided_together(): void
+    {
+        [$user] = $this->makeVendor();
+
+        $this->actingAs($user)
+            ->post(route('vendor.stores.store'), [
+                'name' => 'Boutique incomplète',
+                'latitude' => 0.1,
+            ])
+            ->assertSessionHasErrors('longitude');
     }
 
     public function test_vendor_can_only_see_and_manage_own_stores_and_products(): void

@@ -69,6 +69,9 @@ class OrderCheckoutTest extends TestCase
             ->assertOk()
             ->assertSee('First product')
             ->assertSee('Sign in to place your order. Your cart will be kept.')
+            ->assertSee('Line total')
+            ->assertSee('aria-label="Increase quantity"', false)
+            ->assertSee('200.00 CDF')
             ->assertSee('value="2"', false);
 
         $this->patch(route('cart.items.update', $this->firstProduct), ['quantity' => 3])

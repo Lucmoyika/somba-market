@@ -102,6 +102,44 @@ class AdminCatalogModerationTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_feature_only_published_products_in_stock(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $store = $this->makeStore(Vendor::STATUS_ACTIVE, Store::STATUS_ACTIVE);
+        $category = $this->makeCategory(true);
+        $product = $this->makeProduct($store, $category);
+
+        $this->actingAs($admin)
+            ->withSession(['locale' => 'en'])
+            ->from(route('admin.products.index'))
+            ->patch(route('admin.products.featured', $product))
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHasErrors('product');
+
+        $product->update(['status' => Product::STATUS_ACTIVE]);
+
+        $this->patch(route('admin.products.featured', $product))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'is_featured' => true,
+        ]);
+
+        $this->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSee(route('admin.products.featured', $product), false);
+
+        $this->patch(route('admin.products.archive', $product))->assertRedirect();
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'is_featured' => false,
+            'status' => Product::STATUS_ARCHIVED,
+        ]);
+    }
+
     public function test_product_publication_requires_active_vendor_store_and_category(): void
     {
         $admin = User::factory()->create();

@@ -43,9 +43,15 @@
 
                     <div class="mt-8 rounded-2xl bg-slate-50 p-4">
                         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Sold by') }}</p>
-                        <p class="mt-1 font-bold text-slate-900">{{ $product->store->name }}</p>
+                        <a href="{{ route('stores.show', $product->store->slug) }}" class="mt-1 inline-block font-bold text-slate-900 transition hover:text-orange-700">{{ $product->store->name }}</a>
                         @if ($product->store->city)
                             <p class="mt-1 text-sm text-slate-500">{{ $product->store->city }}</p>
+                        @endif
+                        @if ($product->store->address)
+                            <p class="mt-1 text-sm text-slate-500">{{ $product->store->address }}</p>
+                        @endif
+                        @if ($product->store->latitude !== null && $product->store->longitude !== null)
+                            <a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ $product->store->latitude }},{{ $product->store->longitude }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex text-sm font-bold text-orange-700 hover:text-orange-900">{{ __('Get directions') }} →</a>
                         @endif
                     </div>
 
