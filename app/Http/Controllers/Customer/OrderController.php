@@ -14,14 +14,18 @@ class OrderController extends Controller
 {
     public function index(Request $request): View
     {
-        $orders = $request->user()
-            ->orders()
+        $customerOrders = $request->user()->orders();
+        $placedOrderIds = $request->session()->get('placed_order_ids', []);
+        $placedOrders = is_array($placedOrderIds)
+            ? (clone $customerOrders)->whereKey($placedOrderIds)->latest()->get()
+            : collect();
+        $orders = $customerOrders
             ->with('store')
             ->latest()
             ->paginate(PaginationSize::fromRequest($request))
             ->withQueryString();
 
-        return view('customer.orders.index', compact('orders'));
+        return view('customer.orders.index', compact('orders', 'placedOrders'));
     }
 
     public function show(Request $request, Order $order): View

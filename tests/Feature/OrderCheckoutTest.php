@@ -123,7 +123,7 @@ class OrderCheckoutTest extends TestCase
     public function test_checkout_creates_one_order_per_store_and_reserves_stock(): void
     {
         $this->actingAs($this->customer)
-            ->withSession(['cart' => [
+            ->withSession(['locale' => 'en', 'cart' => [
                 $this->firstProduct->id => 2,
                 $this->secondProduct->id => 1,
                 $this->otherStoreProduct->id => 3,
@@ -134,7 +134,8 @@ class OrderCheckoutTest extends TestCase
                 'delivery_address' => 'Gombe, Kinshasa',
             ])
             ->assertRedirect(route('customer.orders.index'))
-            ->assertSessionMissing('cart');
+            ->assertSessionMissing('cart')
+            ->assertSessionHas('placed_order_ids', fn (array $ids) => count($ids) === 2);
 
         $orders = Order::query()->with('items')->where('user_id', $this->customer->id)->get();
 
@@ -167,7 +168,52 @@ class OrderCheckoutTest extends TestCase
             ->get(route('customer.orders.index'))
             ->assertOk()
             ->assertSee('First store')
-            ->assertSee('Second store');
+            ->assertSee('Second store')
+            ->assertSee('Order confirmed')
+            ->assertSee($firstStoreOrder->order_number)
+            ->assertSee($secondStoreOrder->order_number)
+            ->assertSee('sm:hidden', false)
+            ->assertSee('hidden overflow-x-auto sm:block', false);
+    }
+
+    public function test_order_confirmation_only_shows_orders_belonging_to_the_signed_in_customer(): void
+    {
+        $otherCustomer = User::factory()->create();
+        $otherCustomer->assignRole('customer');
+
+        $this->actingAs($this->customer)
+            ->withSession(['locale' => 'fr', 'cart' => [$this->firstProduct->id => 1]])
+            ->post(route('customer.checkout.store'), [
+                'customer_name' => 'Aline Customer',
+                'customer_phone' => '+243 900 000 001',
+                'delivery_address' => 'Gombe, Kinshasa',
+            ])
+            ->assertRedirect(route('customer.orders.index'));
+
+        $this->actingAs($otherCustomer)
+            ->withSession(['locale' => 'fr'])
+            ->get(route('customer.orders.index'))
+            ->assertOk()
+            ->assertDontSee('Commande confirmée');
+    }
+
+    public function test_order_confirmation_uses_french_translations(): void
+    {
+        $this->actingAs($this->customer)
+            ->withSession(['locale' => 'fr', 'cart' => [$this->firstProduct->id => 1]])
+            ->post(route('customer.checkout.store'), [
+                'customer_name' => 'Aline Customer',
+                'customer_phone' => '+243 900 000 001',
+                'delivery_address' => 'Gombe, Kinshasa',
+            ])
+            ->assertRedirect(route('customer.orders.index'));
+
+        $this->actingAs($this->customer)
+            ->get(route('customer.orders.index'))
+            ->assertOk()
+            ->assertSee('Commande confirmée')
+            ->assertSee('Chaque boutique vous contactera pour convenir du paiement et de la livraison.')
+            ->assertSee('En attente');
     }
 
     public function test_customer_navigation_links_to_order_history(): void

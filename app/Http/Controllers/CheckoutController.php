@@ -37,13 +37,15 @@ class CheckoutController extends Controller
             'delivery_address.required' => __('Enter the delivery address.'),
         ]);
 
-        $placeStoreOrders->execute(
+        $orders = $placeStoreOrders->execute(
             $request->user(),
             $request->session()->get('cart', []),
             $customerDetails,
         );
         $request->session()->forget('cart');
 
-        return to_route('customer.orders.index')->with('success', __('Your orders have been placed.'));
+        return to_route('customer.orders.index')
+            ->with('success', __('Your orders have been placed.'))
+            ->with('placed_order_ids', $orders->pluck('id')->all());
     }
 }
