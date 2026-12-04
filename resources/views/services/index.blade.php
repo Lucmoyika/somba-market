@@ -20,19 +20,10 @@
                 <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">{{ __('Services from local stores') }}</h1>
                 <p class="mt-2 max-w-2xl text-slate-600">{{ __('Send a request to a local provider. The store will contact you to confirm availability, details, and price.') }}</p>
             </div>
-            <form method="GET" action="{{ route('services.index') }}" class="mt-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+            <form method="GET" action="{{ route('services.index') }}" class="mt-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
                 <label class="text-sm font-semibold text-slate-700">
                     {{ __('Search services') }}
                     <input type="search" name="q" value="{{ $activeSearch }}" maxlength="120" placeholder="{{ __('Trade, service, or provider') }}" class="sombra-input mt-1.5 w-full rounded-xl">
-                </label>
-                <label class="text-sm font-semibold text-slate-700">
-                    {{ __('Province') }}
-                    <select name="province" class="sombra-input mt-1.5 w-full rounded-xl">
-                        <option value="">{{ __('All provinces') }}</option>
-                        @foreach ($provinceOptions as $province)
-                            <option value="{{ $province }}" @selected($activeProvince === $province)>{{ $province }}</option>
-                        @endforeach
-                    </select>
                 </label>
                 <label class="text-sm font-semibold text-slate-700">
                     {{ __('Service category') }}
@@ -51,16 +42,23 @@
                         <option value="direct" @selected($activeMode === 'direct')>{{ __('Direct booking') }}</option>
                     </select>
                 </label>
-                <button type="submit" class="sombra-btn-primary justify-center rounded-xl px-5 py-3 sm:col-span-2 lg:col-span-4">{{ __('Apply filters') }}</button>
+                <button type="submit" class="sombra-btn-primary justify-center rounded-xl px-5 py-3 sm:col-span-2 lg:col-span-3">{{ __('Apply filters') }}</button>
             </form>
 
-            <div class="mt-4 flex flex-wrap items-center gap-3" x-data="serviceLocation">
+            <div
+                class="mt-4 flex flex-wrap items-center gap-3"
+                x-data="autoLocation(@js($hasLocation))"
+                data-form-error="{{ __('Location detection could not start. Reload the page and retry.') }}"
+                data-disabled-message="{{ __('Automatic location detection is paused. Use Retry location detection to resume.') }}"
+            >
                 <form
                     method="POST"
                     action="{{ route('services.location.store') }}"
-                    x-on:submit.prevent="detectProvince($el)"
-                    data-denied-message="{{ __('Location access was denied. Choose a province manually.') }}"
-                    data-unavailable-message="{{ __('Your location is unavailable. Choose a province manually.') }}"
+                    x-on:submit.prevent="detectLocation($el)"
+                    x-ref="locationForm"
+                    class="hidden"
+                    data-denied-message="{{ __('Location access was denied. Enable it in your browser settings and retry.') }}"
+                    data-unavailable-message="{{ __('Your location is unavailable. Check your browser settings and retry.') }}"
                 >
                     @csrf
                     <input type="hidden" name="latitude">
@@ -68,13 +66,12 @@
                     <input type="hidden" name="q" value="{{ $activeSearch }}">
                     <input type="hidden" name="category" value="{{ request('category') }}">
                     <input type="hidden" name="mode" value="{{ $activeMode }}">
-                    <button type="submit" class="sombra-btn-secondary rounded-xl px-4 py-2.5">{{ __('Detect my province') }}</button>
                 </form>
-                <p class="text-sm text-slate-600">{{ __('Your coordinates are used only to match nearby service providers and are not sent to a third-party geocoder.') }}</p>
-                <p x-cloak x-show="message" x-text="message" role="status" class="basis-full text-sm text-rose-700"></p>
-                @if ($detectedProvince)
-                    <p class="basis-full text-sm font-semibold text-emerald-700">{{ __('Detected province: :province', ['province' => $detectedProvince]) }}</p>
-                @endif
+                <x-drc-location-badge :location="$detectedLocation" :has-coordinates="$hasLocation" />
+                <p class="max-w-xl text-sm text-slate-600">{{ __('Your browser location is used to find the nearest supported city in the DRC. Coordinates are kept in your app session and are not sent to a third-party geocoder.') }}</p>
+                <p x-cloak x-show="isLocating" role="status" class="basis-full text-sm font-medium text-sky-800">{{ __('Detecting your city...') }}</p>
+                <p x-cloak x-show="locationMessage" x-text="locationMessage" role="alert" class="basis-full text-sm text-rose-700"></p>
+                <button x-cloak x-show="locationMessage" type="button" x-on:click="retryLocation" class="sombra-btn-secondary rounded-xl px-4 py-2.5">{{ __('Retry location detection') }}</button>
             </div>
 
             @if ($services->isEmpty())
@@ -85,7 +82,7 @@
             @else
                 <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($services as $service)
-                        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl" data-reveal style="transition-delay: {{ $loop->index * 55 }}ms">
                             <p class="text-xs font-bold uppercase tracking-wider text-orange-700">{{ collect([$service->store->city, $service->store->province])->filter()->join(' · ') }}</p>
                             <h2 class="mt-2 text-xl font-extrabold text-slate-950">{{ $service->name }}</h2>
                             @if ($service->category)

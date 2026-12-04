@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
+use App\Models\StoreService;
 use App\Models\Vendor;
+use App\Services\DrcLocationResolver;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +17,7 @@ use Illuminate\Support\Facades\Validator;
 
 class CatalogController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, DrcLocationResolver $locationResolver): View
     {
         $currencyOptions = $this->availableCurrencies();
         $filterValidator = Validator::make($request->query(), [
@@ -56,6 +58,7 @@ class CatalogController extends Controller
         $location = $request->session()->get('catalog_location');
         $hasLocation = is_array($location)
             && isset($location['latitude'], $location['longitude']);
+        $detectedLocation = $hasLocation ? $locationResolver->resolve($location) : null;
         $requestedSearch = $request->query('q');
         $activeSearch = is_string($requestedSearch) ? mb_substr(trim($requestedSearch), 0, 120) : '';
 
@@ -221,6 +224,29 @@ class CatalogController extends Controller
         $activeCategorySlug = $selectedCategory['slug'] ?? '';
         $categorySlugs = collect($categoryCards)->pluck('slug', 'name')->all();
         $nearbyStores = $this->nearbyStores($activeCity, $hasLocation ? $location : null);
+        $featuredServices = StoreService::query()
+            ->availableForBooking()
+            ->with(['category:id,name,slug', 'store:id,name,slug,city,province'])
+            ->when($detectedLocation !== null, fn ($query) => $query->whereHas(
+                'store',
+                fn ($storeQuery) => $storeQuery->where('province', $detectedLocation['province']),
+            ))
+            ->orderByDesc('is_featured')
+            ->latest('store_services.created_at')
+            ->limit(4)
+            ->get();
+        $showingNationalServices = false;
+
+        if ($featuredServices->isEmpty() && $detectedLocation !== null) {
+            $featuredServices = StoreService::query()
+                ->availableForBooking()
+                ->with(['category:id,name,slug', 'store:id,name,slug,city,province'])
+                ->orderByDesc('is_featured')
+                ->latest('store_services.created_at')
+                ->limit(4)
+                ->get();
+            $showingNationalServices = $featuredServices->isNotEmpty();
+        }
 
         $hasDemoProducts = collect($products)->contains('is_demo', true);
 
@@ -235,7 +261,9 @@ class CatalogController extends Controller
             'categorySlugs',
             'cityOptions',
             'currencyOptions',
+            'detectedLocation',
             'featuredProducts',
+            'featuredServices',
             'favoriteSlugs',
             'hasLocation',
             'hasDemoProducts',
@@ -244,6 +272,7 @@ class CatalogController extends Controller
             'products',
             'productPaginator',
             'regularProducts',
+            'showingNationalServices',
         ));
     }
 
@@ -262,10 +291,12 @@ class CatalogController extends Controller
             'sort' => ['nullable', Rule::in(['relevance', 'price_asc', 'price_desc'])],
         ]);
 
-        $request->session()->put('catalog_location', [
+        $location = [
             'latitude' => (float) $validated['latitude'],
             'longitude' => (float) $validated['longitude'],
-        ]);
+        ];
+        $request->session()->put('catalog_location', $location);
+        $request->session()->put('service_location', $location);
 
         return redirect()->route('home', array_filter([
             'category' => $validated['category'] ?? null,
@@ -282,6 +313,7 @@ class CatalogController extends Controller
     public function clearLocation(Request $request): RedirectResponse
     {
         $request->session()->forget('catalog_location');
+        $request->session()->forget('service_location');
         $validated = $request->validate([
             'city' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'string', 'max:120'],

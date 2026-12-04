@@ -431,7 +431,7 @@ class CatalogTest extends TestCase
 
         $response = $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Utiliser ma position')
+            ->assertSee('Détecter ma position')
             ->assertSee('Effacer ma position')
             ->assertSee('Triés par distance')
             ->assertSee('111,2 km de vous');

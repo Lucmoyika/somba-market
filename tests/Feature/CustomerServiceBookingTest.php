@@ -143,6 +143,16 @@ class CustomerServiceBookingTest extends TestCase
             ->assertSee('Pending');
     }
 
+    public function test_homepage_displays_local_services_for_customers_to_discover(): void
+    {
+        $this->withSession(['locale' => 'en'])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Services across the DRC')
+            ->assertSee('Clothing alterations')
+            ->assertSee('Explore all services');
+    }
+
     public function test_customer_can_save_and_remove_a_service_as_an_account_favorite(): void
     {
         $this->actingAs($this->customer)
@@ -300,8 +310,32 @@ class CustomerServiceBookingTest extends TestCase
 
         $this->get(route('services.index'))
             ->assertOk()
-            ->assertSee('Province détectée : Nord-Kivu')
+            ->assertSee('Goma')
+            ->assertSee('Nord-Kivu')
+            ->assertSee('Drapeau de la République démocratique du Congo')
+            ->assertDontSee('name="province"', false)
             ->assertSee('Clothing alterations');
+    }
+
+    public function test_catalog_location_is_shared_with_the_service_catalog_and_detects_cities_beyond_goma(): void
+    {
+        $this->withSession(['locale' => 'en'])
+            ->post(route('catalog.location.store'), [
+                'latitude' => -4.325,
+                'longitude' => 15.322,
+            ])
+            ->assertRedirect(route('home'));
+
+        $this->assertSame(
+            ['latitude' => -4.325, 'longitude' => 15.322],
+            session('service_location'),
+        );
+
+        $this->get(route('services.index'))
+            ->assertOk()
+            ->assertSee('Kinshasa')
+            ->assertSee('Flag of the Democratic Republic of the Congo')
+            ->assertDontSee('name="province"', false);
     }
 
     public function test_guest_cannot_create_a_service_booking(): void

@@ -108,7 +108,6 @@ Alpine.data('publicCatalog', (
     favoriteDeleteUrl,
     favoriteErrorMessage,
     favoriteMessage: '',
-    locationMessage: '',
 
     init() {
         let localFavorites = [];
@@ -203,14 +202,79 @@ Alpine.data('publicCatalog', (
             && (!term || text.includes(term));
     },
 
-    requestLocation(form) {
+}));
+
+Alpine.data('autoLocation', (hasLocation = false) => ({
+    locationMessage: '',
+    isLocating: false,
+
+    init() {
+        let lastAttempt = 0;
+
+        try {
+            if (window.sessionStorage.getItem('somba-market:location-disabled') === '1') {
+                this.locationMessage = this.$el.dataset.disabledMessage;
+                return;
+            }
+
+            lastAttempt = Number(window.sessionStorage.getItem('somba-market:location-attempted-at') || 0);
+        } catch (error) {
+            console.error('Unable to read the location detection state.', error);
+            if (hasLocation) return;
+        }
+
+        if (Date.now() - lastAttempt < 30 * 60 * 1000) return;
+
+        try {
+            window.sessionStorage.setItem('somba-market:location-attempted-at', String(Date.now()));
+        } catch (error) {
+            console.error('Unable to save the location detection state.', error);
+            if (hasLocation) return;
+        }
+
+        this.$nextTick(() => this.detectLocation(this.$refs.locationForm));
+    },
+
+    retryLocation() {
+        try {
+            window.sessionStorage.removeItem('somba-market:location-disabled');
+            window.sessionStorage.setItem('somba-market:location-attempted-at', String(Date.now()));
+        } catch (error) {
+            console.error('Unable to save the location detection state.', error);
+        }
+
+        this.detectLocation(this.$refs.locationForm);
+    },
+
+    disableLocation() {
+        try {
+            window.sessionStorage.setItem('somba-market:location-disabled', '1');
+        } catch (error) {
+            console.error('Unable to pause automatic location detection.', error);
+        }
+    },
+
+    detectLocation(form) {
         this.locationMessage = '';
+
+        if (!form) {
+            this.locationMessage = this.$el.dataset.formError;
+            console.error('Automatic location detection cannot find its submission form.');
+            return;
+        }
+
+        try {
+            window.sessionStorage.removeItem('somba-market:location-disabled');
+        } catch (error) {
+            console.error('Unable to resume automatic location detection.', error);
+        }
 
         if (!navigator.geolocation) {
             this.locationMessage = form.dataset.unavailableMessage;
             return;
         }
 
+        this.isLocating = true;
         navigator.geolocation.getCurrentPosition(
             ({ coords }) => {
                 form.elements.latitude.value = coords.latitude;
@@ -218,34 +282,8 @@ Alpine.data('publicCatalog', (
                 form.submit();
             },
             (error) => {
+                this.isLocating = false;
                 this.locationMessage = error.code === error.PERMISSION_DENIED
-                    ? form.dataset.deniedMessage
-                    : form.dataset.unavailableMessage;
-            },
-            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
-        );
-    },
-}));
-
-Alpine.data('serviceLocation', () => ({
-    message: '',
-
-    detectProvince(form) {
-        this.message = '';
-
-        if (!navigator.geolocation) {
-            this.message = form.dataset.unavailableMessage;
-            return;
-        }
-
-        navigator.geolocation.getCurrentPosition(
-            ({ coords }) => {
-                form.elements.latitude.value = coords.latitude;
-                form.elements.longitude.value = coords.longitude;
-                form.submit();
-            },
-            (error) => {
-                this.message = error.code === error.PERMISSION_DENIED
                     ? form.dataset.deniedMessage
                     : form.dataset.unavailableMessage;
             },
@@ -310,5 +348,39 @@ Alpine.data('cartGroup', (items) => ({
         return this.formatMoney(totalInCents, currency);
     },
 }));
+
+function initializeScrollReveals() {
+    const targets = document.querySelectorAll('[data-reveal]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (targets.length === 0) return;
+
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+        targets.forEach((element) => element.classList.add('is-visible'));
+        return;
+    }
+
+    document.documentElement.classList.add('somba-reveal-ready');
+    let remaining = targets.length;
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+            remaining -= 1;
+        });
+
+        if (remaining === 0) observer.disconnect();
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+    targets.forEach((element) => observer.observe(element));
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeScrollReveals, { once: true });
+} else {
+    initializeScrollReveals();
+}
 
 Alpine.start();

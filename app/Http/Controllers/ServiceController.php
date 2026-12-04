@@ -4,33 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\StoreService;
 use App\Models\ServiceCategory;
+use App\Services\DrcLocationResolver;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class ServiceController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, DrcLocationResolver $locationResolver): View
     {
-        $provinceOptions = StoreService::query()
-            ->availableForBooking()
-            ->join('stores as province_stores', 'province_stores.id', '=', 'store_services.store_id')
-            ->whereNotNull('province_stores.province')
-            ->where('province_stores.province', '<>', '')
-            ->select('province_stores.province')
-            ->distinct()
-            ->orderBy('province_stores.province')
-            ->pluck('province_stores.province')
-            ->all();
-
         $location = $request->session()->get('service_location')
             ?? $request->session()->get('catalog_location');
-        $detectedProvince = is_array($location)
-            ? $this->nearestProvince($location)
-            : null;
+        $hasLocation = is_array($location)
+            && isset($location['latitude'], $location['longitude']);
+        $detectedLocation = $hasLocation ? $locationResolver->resolve($location) : null;
+        $detectedProvince = $detectedLocation['province'] ?? null;
         $requestedProvince = $request->query('province');
-        $activeProvince = is_string($requestedProvince) && in_array($requestedProvince, $provinceOptions, true)
-            ? $requestedProvince
+        $activeProvince = is_string($requestedProvince) && mb_strlen($requestedProvince) <= 120
+            ? trim($requestedProvince)
             : $detectedProvince;
 
         $requestedCategory = $request->query('category');
@@ -101,9 +92,10 @@ class ServiceController extends Controller
             'activeProvince',
             'activeSearch',
             'categories',
+            'detectedLocation',
             'detectedProvince',
             'favoriteServiceIds',
-            'provinceOptions',
+            'hasLocation',
             'services',
         ));
     }
@@ -118,10 +110,12 @@ class ServiceController extends Controller
             'mode' => ['nullable', 'in:quote,direct'],
         ]);
 
-        $request->session()->put('service_location', [
+        $location = [
             'latitude' => (float) $validated['latitude'],
             'longitude' => (float) $validated['longitude'],
-        ]);
+        ];
+        $request->session()->put('service_location', $location);
+        $request->session()->put('catalog_location', $location);
 
         return redirect()->route('services.index', array_filter([
             'q' => $validated['q'] ?? null,
@@ -151,57 +145,4 @@ class ServiceController extends Controller
         return view('services.show', compact('isFavorite', 'service'));
     }
 
-    /**
-     * Infer the visitor's province from the nearest active provider with coordinates.
-     * Coordinates remain in the local session and are never sent to a geocoding service.
-     */
-    private function nearestProvince(array $location): ?string
-    {
-        if (! isset($location['latitude'], $location['longitude'])) {
-            return null;
-        }
-
-        $latitude = (float) $location['latitude'];
-        $longitude = (float) $location['longitude'];
-        $longitudeScaleSquared = cos(deg2rad($latitude)) ** 2;
-        $nearestStore = StoreService::query()
-            ->availableForBooking()
-            ->join('stores as nearby_service_stores', 'nearby_service_stores.id', '=', 'store_services.store_id')
-            ->whereNotNull('nearby_service_stores.province')
-            ->whereNotNull('nearby_service_stores.latitude')
-            ->whereNotNull('nearby_service_stores.longitude')
-            ->select([
-                'nearby_service_stores.province',
-                'nearby_service_stores.latitude',
-                'nearby_service_stores.longitude',
-            ])
-            ->selectRaw(
-                '((nearby_service_stores.latitude - ?) * (nearby_service_stores.latitude - ?) + (nearby_service_stores.longitude - ?) * (nearby_service_stores.longitude - ?) * ?) as location_distance',
-                [$latitude, $latitude, $longitude, $longitude, $longitudeScaleSquared],
-            )
-            ->orderBy('location_distance')
-            ->first();
-
-        if ($nearestStore === null || $this->distanceInKilometers(
-            $latitude,
-            $longitude,
-            (float) $nearestStore->latitude,
-            (float) $nearestStore->longitude,
-        ) > 150) {
-            return null;
-        }
-
-        return $nearestStore->province;
-    }
-
-    private function distanceInKilometers(float $fromLatitude, float $fromLongitude, float $toLatitude, float $toLongitude): float
-    {
-        $latitudeDelta = deg2rad($toLatitude - $fromLatitude);
-        $longitudeDelta = deg2rad($toLongitude - $fromLongitude);
-        $distance = sin($latitudeDelta / 2) ** 2
-            + cos(deg2rad($fromLatitude)) * cos(deg2rad($toLatitude))
-            * sin($longitudeDelta / 2) ** 2;
-
-        return 6371 * 2 * asin(min(1, sqrt($distance)));
-    }
 }

@@ -32,6 +32,10 @@
                         <p class="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
                             {{ __('Discover products from local shops, compare offers, and find your next favorite.') }}
                         </p>
+                        <div class="mt-5" data-reveal>
+                            <x-drc-location-badge :location="$detectedLocation" :has-coordinates="$hasLocation" />
+                            <p class="mt-2 text-xs text-slate-500">{{ __('Allow browser location to show services and shops near your city. Coordinates stay in your session.') }}</p>
+                        </div>
                         <form method="GET" action="{{ route('home') }}" class="mt-7 max-w-2xl">
                             <input type="hidden" name="category" value="{{ $activeCategorySlug }}">
                             <input type="hidden" name="city" value="{{ $activeCity }}">
@@ -55,6 +59,10 @@
                             @guest
                                 <button type="button" x-on:click="$dispatch('somba-auth', 'register')" class="sombra-btn-secondary rounded-xl px-5 py-3">{{ __('Create account') }}</button>
                             @endguest
+                            <a href="#services-locaux" class="sombra-btn-secondary gap-2 rounded-xl px-5 py-3">
+                                {{ __('Browse local services') }}
+                                <span aria-hidden="true">→</span>
+                            </a>
                         </div>
                         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600">
                             <span class="inline-flex items-center gap-2">
@@ -187,7 +195,7 @@
                         </label>
                     </div>
 
-                    <div class="mt-5 flex flex-wrap items-end gap-3">
+                    <div class="mt-5 flex flex-wrap items-end gap-3" x-data="autoLocation(@js($hasLocation))" data-form-error="{{ __('Location detection could not start. Reload the page and retry.') }}" data-disabled-message="{{ __('Automatic location detection is paused. Use Detect my location to resume.') }}">
                         <form method="GET" action="{{ route('home') }}" class="flex flex-wrap items-end gap-2">
                             <input type="hidden" name="category" x-bind:value="categorySlugs[activeCategory] || ''" value="{{ $activeCategorySlug }}">
                             <input type="hidden" name="q" value="{{ $activeSearch }}">
@@ -235,9 +243,11 @@
                         <form
                             method="POST"
                             action="{{ route('catalog.location.store') }}"
-                            data-denied-message="{{ __('Location permission was denied. You can still filter by city.') }}"
-                            data-unavailable-message="{{ __('Your location is unavailable. Check your browser permissions and try again.') }}"
-                            x-on:submit.prevent="requestLocation($el)"
+                            data-denied-message="{{ __('Location access was denied. Enable it in your browser settings and retry.') }}"
+                            data-unavailable-message="{{ __('Your location is unavailable. Check your browser settings and retry.') }}"
+                            x-on:submit.prevent="detectLocation($el)"
+                            x-ref="locationForm"
+                            class="contents"
                         >
                             @csrf
                             <input type="hidden" name="latitude">
@@ -252,11 +262,11 @@
                             @if ($activeFilters['in_stock'])
                                 <input type="hidden" name="in_stock" value="1">
                             @endif
-                            <button type="submit" class="sombra-btn-primary rounded-xl px-4 py-2.5">{{ __('Use my location') }}</button>
+                            <button type="submit" class="sombra-btn-primary rounded-xl px-4 py-2.5">{{ __('Detect my location') }}</button>
                         </form>
 
                         @if ($hasLocation)
-                            <form method="POST" action="{{ route('catalog.location.destroy') }}">
+                            <form method="POST" action="{{ route('catalog.location.destroy') }}" x-on:submit="disableLocation()">
                                 @csrf
                                 @method('DELETE')
                                 <input type="hidden" name="city" value="{{ $activeCity }}">
@@ -275,7 +285,8 @@
                                 <span class="text-sm font-medium text-emerald-700">{{ __('Sorting by distance') }}</span>
                             @endif
                         @endif
-                        <p x-cloak x-show="locationMessage" x-text="locationMessage" role="status" class="basis-full text-sm text-rose-700"></p>
+                        <p x-cloak x-show="isLocating" role="status" class="basis-full text-sm font-medium text-sky-800">{{ __('Detecting your city...') }}</p>
+                        <p x-cloak x-show="locationMessage" x-text="locationMessage" role="alert" class="basis-full text-sm text-rose-700"></p>
                     </div>
 
                     <div class="mt-6 flex gap-2 overflow-x-auto pb-2" aria-label="{{ __('Filter by category') }}">
@@ -330,6 +341,63 @@
 
                     @if ($hasDemoProducts)
                         <p class="mt-6 text-center text-xs text-slate-500">{{ __('Some products are demo examples and will be replaced with vendor listings.') }}</p>
+                    @endif
+                </div>
+            </section>
+
+            <section id="services-locaux" class="scroll-mt-24 bg-gradient-to-br from-sky-50 via-white to-orange-50 py-14 sm:py-16" data-reveal>
+                <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <p class="sombra-section-title">{{ __('Local expertise') }}</p>
+                            <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+                                {{ $detectedLocation ? __('Services near :city', ['city' => $detectedLocation['city']]) : __('Services across the DRC') }}
+                            </h2>
+                            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{{ __('Discover useful services offered by local businesses, from repairs and tailoring to home projects.') }}</p>
+                        </div>
+                        <a href="{{ route('services.index') }}" class="sombra-btn-primary shrink-0 rounded-xl px-5 py-3">{{ __('Explore all services') }} <span class="ml-2" aria-hidden="true">→</span></a>
+                    </div>
+
+                    @if ($showingNationalServices)
+                        <p class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+                            {{ __('There are no services listed in your province yet. Here are other services available across the DRC.') }}
+                        </p>
+                    @endif
+
+                    @if ($featuredServices->isNotEmpty())
+                        <div class="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                            @foreach ($featuredServices as $service)
+                                <article class="group flex h-full flex-col overflow-hidden rounded-2xl border border-sky-100 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl" data-reveal style="transition-delay: {{ $loop->index * 65 }}ms">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-800 transition group-hover:bg-orange-50 group-hover:text-orange-700" aria-hidden="true">
+                                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M3 20h18M5 20V8l7-4 7 4v12M9 20v-6h6v6M8 9h.01M12 9h.01M16 9h.01"/></svg>
+                                        </span>
+                                        @if ($service->is_featured)
+                                            <span class="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-800">{{ __('Featured') }}</span>
+                                        @endif
+                                    </div>
+                                    <p class="mt-4 text-xs font-bold uppercase tracking-wider text-slate-500">{{ collect([$service->store->city, $service->store->province])->filter()->join(' · ') }}</p>
+                                    <h3 class="mt-1 text-lg font-extrabold text-slate-950">{{ $service->name }}</h3>
+                                    @if ($service->category)
+                                        <p class="mt-1 text-sm font-medium text-sky-800">{{ __($service->category->name) }}</p>
+                                    @endif
+                                    <p class="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-slate-600">{{ $service->description }}</p>
+                                    <div class="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                                        <span class="text-sm font-extrabold text-slate-900">
+                                            {{ $service->price === null ? __('Request a quote') : number_format((float) $service->price, 0, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',').' '.$service->currency }}
+                                        </span>
+                                        <a href="{{ route('services.show', $service) }}" aria-label="{{ __('View service') }}: {{ $service->name }}" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white transition group-hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                                        </a>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="mt-7 rounded-2xl border border-dashed border-sky-200 bg-white/80 p-8 text-center">
+                            <p class="font-bold text-slate-900">{{ __('Services will appear here as local providers join Somba Market.') }}</p>
+                            <p class="mt-2 text-sm text-slate-600">{{ __('Your location helps us prioritize providers in your province.') }}</p>
+                        </div>
                     @endif
                 </div>
             </section>
