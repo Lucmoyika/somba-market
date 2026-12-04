@@ -23,6 +23,9 @@ class Order extends Model
         'customer_name',
         'customer_phone',
         'delivery_address',
+        'delivery_method',
+        'payment_method',
+        'delivery_fee',
         'status',
         'currency',
         'subtotal',
@@ -36,6 +39,7 @@ class Order extends Model
             'store_id' => 'integer',
             'subtotal' => 'decimal:2',
             'total' => 'decimal:2',
+            'delivery_fee' => 'decimal:2',
         ];
     }
 

@@ -3,6 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="description" content="{{ __('Discover Somba Market, an online marketplace for products and local shops.') }}">
         <meta name="theme-color" content="#f97316">
         <title>{{ config('app.name', 'Somba Market') }} — {{ __('The market close to you.') }}</title>
@@ -15,7 +16,7 @@
         @include('components.public-navigation')
 
         <main
-            x-data="publicCatalog(@js($products), @js(__('All')), @js($activeCategory), @js($categorySlugs), @js($activeSearch))"
+            x-data="publicCatalog(@js($products), @js(__('All')), @js($activeCategory), @js($categorySlugs), @js($activeSearch), @js($favoriteSlugs), @js(auth()->user()?->hasRole('customer') ?? false), @js(route('customer.favorites.store', ['type' => 'product', 'slug' => '__slug__'])), @js(route('customer.favorites.destroy', ['type' => 'product', 'slug' => '__slug__'])), @js(__('Unable to sync favorites. Try again.')))"
             x-on:somba-category.window="activeCategory = $event.detail"
         >
             <section id="accueil" class="overflow-hidden bg-orange-50/60">
@@ -199,6 +200,35 @@
                                     @endforeach
                                 </select>
                             </label>
+                            <label class="block">
+                                <span class="mb-1 block text-xs font-semibold text-slate-600">{{ __('Minimum price') }}</span>
+                                <input x-ref="minPrice" type="number" name="min_price" min="0" step="0.01" value="{{ $activeFilters['min_price'] }}" class="sombra-input w-32 rounded-xl bg-white py-2.5">
+                            </label>
+                            <label class="block">
+                                <span class="mb-1 block text-xs font-semibold text-slate-600">{{ __('Maximum price') }}</span>
+                                <input x-ref="maxPrice" type="number" name="max_price" min="0" step="0.01" value="{{ $activeFilters['max_price'] }}" class="sombra-input w-32 rounded-xl bg-white py-2.5">
+                            </label>
+                            <label class="block">
+                                <span class="mb-1 block text-xs font-semibold text-slate-600">{{ __('Currency') }}</span>
+                                <select name="currency" x-bind:required="$refs.minPrice.value !== '' || $refs.maxPrice.value !== ''" class="sombra-input rounded-xl bg-white py-2.5">
+                                    <option value="">{{ __('All currencies') }}</option>
+                                    @foreach ($currencyOptions as $currency)
+                                        <option value="{{ $currency }}" @selected($activeFilters['currency'] === $currency)>{{ $currency }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <label class="block">
+                                <span class="mb-1 block text-xs font-semibold text-slate-600">{{ __('Sort by') }}</span>
+                                <select name="sort" class="sombra-input rounded-xl bg-white py-2.5">
+                                    <option value="relevance" @selected($activeFilters['sort'] === 'relevance')>{{ __('Relevance') }}</option>
+                                    <option value="price_asc" @selected($activeFilters['sort'] === 'price_asc')>{{ __('Lowest price') }}</option>
+                                    <option value="price_desc" @selected($activeFilters['sort'] === 'price_desc')>{{ __('Highest price') }}</option>
+                                </select>
+                            </label>
+                            <label class="flex items-center gap-2 pb-3 text-sm font-semibold text-slate-700">
+                                <input type="checkbox" name="in_stock" value="1" @checked($activeFilters['in_stock']) class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                                {{ __('Only in stock') }}
+                            </label>
                             <button type="submit" class="sombra-btn-secondary rounded-xl px-4 py-2.5">{{ __('Apply filter') }}</button>
                         </form>
 
@@ -215,6 +245,13 @@
                             <input type="hidden" name="city" value="{{ $activeCity }}">
                             <input type="hidden" name="category" x-bind:value="categorySlugs[activeCategory] || ''" value="{{ $activeCategorySlug }}">
                             <input type="hidden" name="q" value="{{ $activeSearch }}">
+                            <input type="hidden" name="min_price" value="{{ $activeFilters['min_price'] }}">
+                            <input type="hidden" name="max_price" value="{{ $activeFilters['max_price'] }}">
+                            <input type="hidden" name="currency" value="{{ $activeFilters['currency'] }}">
+                            <input type="hidden" name="sort" value="{{ $activeFilters['sort'] }}">
+                            @if ($activeFilters['in_stock'])
+                                <input type="hidden" name="in_stock" value="1">
+                            @endif
                             <button type="submit" class="sombra-btn-primary rounded-xl px-4 py-2.5">{{ __('Use my location') }}</button>
                         </form>
 
@@ -225,9 +262,18 @@
                                 <input type="hidden" name="city" value="{{ $activeCity }}">
                                 <input type="hidden" name="category" value="{{ $activeCategorySlug }}">
                                 <input type="hidden" name="q" value="{{ $activeSearch }}">
+                                <input type="hidden" name="min_price" value="{{ $activeFilters['min_price'] }}">
+                                <input type="hidden" name="max_price" value="{{ $activeFilters['max_price'] }}">
+                                <input type="hidden" name="currency" value="{{ $activeFilters['currency'] }}">
+                                <input type="hidden" name="sort" value="{{ $activeFilters['sort'] }}">
+                                @if ($activeFilters['in_stock'])
+                                    <input type="hidden" name="in_stock" value="1">
+                                @endif
                                 <button type="submit" class="sombra-btn-secondary rounded-xl px-4 py-2.5">{{ __('Clear location') }}</button>
                             </form>
-                            <span class="text-sm font-medium text-emerald-700">{{ __('Sorting by distance') }}</span>
+                            @if ($activeFilters['sort'] === 'relevance')
+                                <span class="text-sm font-medium text-emerald-700">{{ __('Sorting by distance') }}</span>
+                            @endif
                         @endif
                         <p x-cloak x-show="locationMessage" x-text="locationMessage" role="status" class="basis-full text-sm text-rose-700"></p>
                     </div>
@@ -276,6 +322,12 @@
                         <p class="mt-1 text-sm text-slate-500">{{ __('Try another keyword or choose a different category.') }}</p>
                     </div>
 
+                    @if ($productPaginator->hasPages())
+                        <div class="mt-8">
+                            {{ $productPaginator->links() }}
+                        </div>
+                    @endif
+
                     @if ($hasDemoProducts)
                         <p class="mt-6 text-center text-xs text-slate-500">{{ __('Some products are demo examples and will be replaced with vendor listings.') }}</p>
                     @endif
@@ -287,8 +339,13 @@
                     <div>
                         <p class="sombra-section-title">{{ __('Your shortlist') }}</p>
                         <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">{{ __('Your favorites') }}</h2>
-                        <p class="mt-1 text-sm text-slate-600">{{ __('Saved on this device for your next visit.') }}</p>
+                        <p class="mt-1 text-sm text-slate-600">{{ auth()->user()?->hasRole('customer') ? __('Saved to your account when signed in.') : __('Saved on this device for your next visit.') }}</p>
                     </div>
+                    @auth
+                        @if (auth()->user()->hasRole('customer'))
+                            <a href="{{ route('customer.favorites.index') }}" class="text-sm font-bold text-orange-700 hover:text-orange-900">{{ __('Manage all favorites') }} →</a>
+                        @endif
+                    @endauth
                     <a href="#boutique" class="text-sm font-bold text-orange-700 hover:text-orange-900">{{ __('Keep exploring') }} →</a>
                 </div>
                 <div x-cloak x-show="products.some((product) => isFavorite(product.slug))" class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -296,9 +353,10 @@
                         <x-public-product-card :product="$product" :favorites-only="true" />
                     @endforeach
                 </div>
+                <p x-cloak x-show="favoriteMessage" x-text="favoriteMessage" role="alert" class="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800"></p>
                 <div x-cloak x-show="!products.some((product) => isFavorite(product.slug))" class="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
                     <p class="font-bold text-slate-900">{{ __('No favorites yet') }}</p>
-                    <p class="mt-1 text-sm text-slate-500">{{ __('Tap the heart on a product to save it here on this device.') }}</p>
+                    <p class="mt-1 text-sm text-slate-500">{{ auth()->user()?->hasRole('customer') ? __('Tap the heart to save an item to your account.') : __('Tap the heart on a product to save it here on this device.') }}</p>
                     <a href="#boutique" class="sombra-btn-secondary mt-4 inline-flex rounded-xl px-4 py-2.5">{{ __('Browse products') }}</a>
                 </div>
             </section>

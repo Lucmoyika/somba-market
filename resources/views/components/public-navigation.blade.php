@@ -42,6 +42,10 @@
                                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h18l-2 10H5L3 10Z"/><path d="M5 10 7 4h10l2 6M9 10v10m6-10v10"/></svg></span>
                                 <span><span class="block text-sm font-bold text-slate-900">{{ __('Local stores') }}</span><span class="mt-1 block text-xs text-slate-500">{{ __('Find stores, addresses, and directions.') }}</span></span>
                             </a>
+                            <a href="{{ route('services.index') }}" class="mt-1 flex items-start gap-3 rounded-xl p-3 transition hover:bg-orange-50">
+                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 4-6"/><circle cx="18" cy="7" r="1"/></svg></span>
+                                <span><span class="block text-sm font-bold text-slate-900">{{ __('Local services') }}</span><span class="mt-1 block text-xs text-slate-500">{{ __('Browse services offered by local stores.') }}</span></span>
+                            </a>
                             <a href="{{ route('home') }}#favoris" class="mt-1 flex items-start gap-3 rounded-xl p-3 transition hover:bg-orange-50">
                                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7a4.5 4.5 0 018.8-1.2 4.5 4.5 0 018.8 1.2Z"/></svg></span>
                                 <span><span class="block text-sm font-bold text-slate-900">{{ __('Your favorites') }}</span><span class="mt-1 block text-xs text-slate-500">{{ __('Keep a shortlist of products you like.') }}</span></span>
@@ -106,6 +110,7 @@
             </div>
 
             <a href="{{ route('home') }}#fonctionnement" class="inline-flex items-center rounded-xl px-3 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('How it works') }}</a>
+            <a href="{{ route('services.index') }}" class="inline-flex items-center rounded-xl px-3 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('Services') }}</a>
         </div>
 
         <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -216,6 +221,7 @@
                 <a href="{{ route('home') }}#boutiques" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('Local stores') }}</a>
                 <a href="{{ route('home') }}#favoris" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('Your favorites') }}</a>
                 <a href="{{ route('home') }}#fonctionnement" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('How it works') }}</a>
+                <a href="{{ route('services.index') }}" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700">{{ __('Services') }}</a>
             </div>
             @if ($navigationCategories !== [])
                 <div class="mt-4 border-t border-slate-100 pt-3">

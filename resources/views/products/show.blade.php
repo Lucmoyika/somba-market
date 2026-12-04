@@ -3,6 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="description" content="{{ __('Discover :name on Somba Market.', ['name' => $product->name]) }}">
         <meta name="theme-color" content="#f97316">
         <title>{{ $product->name }} — {{ config('app.name', 'Somba Market') }}</title>
@@ -54,6 +55,17 @@
                             <a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ $product->store->latitude }},{{ $product->store->longitude }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex text-sm font-bold text-orange-700 hover:text-orange-900">{{ __('Get directions') }} →</a>
                         @endif
                     </div>
+                    @auth
+                        @if (auth()->user()->hasRole('customer'))
+                            <form method="POST" action="{{ route('customer.favorites.'.($isFavorite ? 'destroy' : 'store'), ['product', $product->slug]) }}" class="mt-4">
+                                @csrf
+                                @if ($isFavorite) @method('DELETE') @endif
+                                <button class="rounded-xl border border-orange-200 px-4 py-2.5 text-sm font-bold text-orange-800 transition hover:bg-orange-50">
+                                    {{ $isFavorite ? __('Remove from favorites') : __('Add to favorites') }}
+                                </button>
+                            </form>
+                        @endif
+                    @endauth
 
                     <p class="mt-4 text-sm {{ $product->stock > 0 ? 'text-emerald-700' : 'text-rose-700' }}">
                         {{ $product->stock > 0 ? __('In stock') : __('Out of stock') }}

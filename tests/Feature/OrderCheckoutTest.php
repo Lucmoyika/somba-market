@@ -11,6 +11,7 @@ use App\Models\Vendor;
 use App\Support\Money;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class OrderCheckoutTest extends TestCase
@@ -114,6 +115,108 @@ class OrderCheckoutTest extends TestCase
             ->assertSessionHas('cart', [$this->firstProduct->id => 2]);
     }
 
+    public function test_a_customer_cart_is_restored_after_a_new_login(): void
+    {
+        DB::table('customer_cart_items')->insert([
+            'user_id' => $this->customer->id,
+            'product_id' => $this->firstProduct->id,
+            'quantity' => 2,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->withSession(['locale' => 'en'])
+            ->post('/login', [
+                'email' => $this->customer->email,
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('home', absolute: false));
+
+        $this->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('value="2"', false)
+            ->assertSee('200.00 CDF');
+    }
+
+    public function test_guest_cart_is_merged_with_the_customer_cart_at_login(): void
+    {
+        DB::table('customer_cart_items')->insert([
+            'user_id' => $this->customer->id,
+            'product_id' => $this->firstProduct->id,
+            'quantity' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->withSession([
+            'locale' => 'en',
+            'cart' => [
+                $this->firstProduct->id => 2,
+                $this->secondProduct->id => 1,
+            ],
+        ])
+            ->post('/login', [
+                'email' => $this->customer->email,
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('home', absolute: false));
+
+        $this->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('value="3"', false)
+            ->assertSee('300.00 CDF')
+            ->assertSee('value="1"', false);
+
+        $this->assertDatabaseHas('customer_cart_items', [
+            'user_id' => $this->customer->id,
+            'product_id' => $this->firstProduct->id,
+            'quantity' => 3,
+        ]);
+        $this->assertDatabaseHas('customer_cart_items', [
+            'user_id' => $this->customer->id,
+            'product_id' => $this->secondProduct->id,
+            'quantity' => 1,
+        ]);
+    }
+
+    public function test_logged_out_customer_cart_is_not_exposed_to_the_next_guest(): void
+    {
+        DB::table('customer_cart_items')->insert([
+            'user_id' => $this->customer->id,
+            'product_id' => $this->firstProduct->id,
+            'quantity' => 2,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($this->customer)
+            ->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('First product');
+
+        $this->post('/logout')->assertRedirect();
+
+        $this->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('Votre panier est vide.')
+            ->assertDontSee('First product');
+    }
+
+    public function test_updated_cart_quantity_is_used_in_the_checkout_summary(): void
+    {
+        $this->actingAs($this->customer)
+            ->withSession(['locale' => 'en', 'cart' => [$this->firstProduct->id => 1]])
+            ->patch(route('cart.items.update', $this->firstProduct), ['quantity' => 2])
+            ->assertRedirect(route('cart.index'))
+            ->assertSessionHas('cart', [$this->firstProduct->id => 2]);
+
+        $this->get(route('customer.checkout.create'))
+            ->assertOk()
+            ->assertSee('2 × First product')
+            ->assertSee('Unit price')
+            ->assertSee('200.00 CDF');
+    }
+
     public function test_order_amounts_are_calculated_without_float_rounding(): void
     {
         $this->assertSame('0.30', Money::multiply('0.10', 3));
@@ -131,11 +234,16 @@ class OrderCheckoutTest extends TestCase
             ->post(route('customer.checkout.store'), [
                 'customer_name' => 'Aline Customer',
                 'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'delivery',
                 'delivery_address' => 'Gombe, Kinshasa',
             ])
             ->assertRedirect(route('customer.orders.index'))
             ->assertSessionMissing('cart')
             ->assertSessionHas('placed_order_ids', fn (array $ids) => count($ids) === 2);
+
+        $this->assertDatabaseMissing('customer_cart_items', [
+            'user_id' => $this->customer->id,
+        ]);
 
         $orders = Order::query()->with('items')->where('user_id', $this->customer->id)->get();
 
@@ -151,6 +259,9 @@ class OrderCheckoutTest extends TestCase
         $this->assertCount(1, $secondStoreOrder->items);
         $this->assertSame('Aline Customer', $firstStoreOrder->customer_name);
         $this->assertSame('Gombe, Kinshasa', $firstStoreOrder->delivery_address);
+        $this->assertSame('delivery', $firstStoreOrder->delivery_method);
+        $this->assertSame('cash', $firstStoreOrder->payment_method);
+        $this->assertNull($firstStoreOrder->delivery_fee);
 
         $this->firstProduct->update(['name' => 'Updated product name', 'price' => '999.00']);
         $this->assertDatabaseHas('order_items', [
@@ -186,6 +297,7 @@ class OrderCheckoutTest extends TestCase
             ->post(route('customer.checkout.store'), [
                 'customer_name' => 'Aline Customer',
                 'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'delivery',
                 'delivery_address' => 'Gombe, Kinshasa',
             ])
             ->assertRedirect(route('customer.orders.index'));
@@ -204,6 +316,7 @@ class OrderCheckoutTest extends TestCase
             ->post(route('customer.checkout.store'), [
                 'customer_name' => 'Aline Customer',
                 'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'delivery',
                 'delivery_address' => 'Gombe, Kinshasa',
             ])
             ->assertRedirect(route('customer.orders.index'));
@@ -238,13 +351,37 @@ class OrderCheckoutTest extends TestCase
             ->get(route('customer.checkout.create'))
             ->assertOk()
             ->assertSee('Informations de livraison')
-            ->assertSee('Une commande distincte sera créée pour chaque boutique présente dans votre panier.');
+            ->assertSee('Une commande distincte sera créée pour chaque boutique présente dans votre panier.')
+            ->assertSee('Retrait en boutique')
+            ->assertSee('Le vendeur confirmera les frais de livraison avant l’expédition.');
 
         $this->withSession(['locale' => 'en', 'cart' => $cart])
             ->get(route('customer.checkout.create'))
             ->assertOk()
             ->assertSee('Delivery details')
-            ->assertSee('A separate order will be created for each store in your cart.');
+            ->assertSee('A separate order will be created for each store in your cart.')
+            ->assertSee('Store pickup')
+            ->assertSee('The seller will confirm the delivery fee before dispatch.');
+    }
+
+    public function test_customer_can_choose_pickup_without_entering_a_delivery_address(): void
+    {
+        $this->actingAs($this->customer)
+            ->withSession(['cart' => [$this->firstProduct->id => 1]])
+            ->post(route('customer.checkout.store'), [
+                'customer_name' => 'Aline Customer',
+                'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'pickup',
+            ])
+            ->assertRedirect(route('customer.orders.index'));
+
+        $order = Order::query()->firstOrFail();
+
+        $this->assertSame('pickup', $order->delivery_method);
+        $this->assertSame('cash', $order->payment_method);
+        $this->assertSame('0.00', $order->delivery_fee);
+        $this->assertSame('', $order->delivery_address);
+        $this->assertSame('100.00', $order->total);
     }
 
     public function test_checkout_rejects_insufficient_stock_without_creating_partial_orders(): void
@@ -255,6 +392,7 @@ class OrderCheckoutTest extends TestCase
             ->post(route('customer.checkout.store'), [
                 'customer_name' => 'Aline Customer',
                 'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'delivery',
                 'delivery_address' => 'Gombe, Kinshasa',
             ])
             ->assertRedirect(route('customer.checkout.create'))
@@ -277,6 +415,7 @@ class OrderCheckoutTest extends TestCase
             ->post(route('customer.checkout.store'), [
                 'customer_name' => 'Aline Customer',
                 'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'delivery',
                 'delivery_address' => 'Gombe, Kinshasa',
             ])
             ->assertRedirect(route('customer.checkout.create'))
@@ -292,6 +431,7 @@ class OrderCheckoutTest extends TestCase
             ->post(route('customer.checkout.store'), [
                 'customer_name' => 'Aline Customer',
                 'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'delivery',
                 'delivery_address' => 'Gombe, Kinshasa',
             ])
             ->assertRedirect(route('customer.orders.index'));

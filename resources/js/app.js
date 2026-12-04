@@ -86,27 +86,60 @@ Alpine.data('publicTheme', () => ({
     },
 }));
 
-Alpine.data('publicCatalog', (products, allCategory, initialCategory = allCategory, categorySlugs = {}, initialQuery = '') => ({
+Alpine.data('publicCatalog', (
+    products,
+    allCategory,
+    initialCategory = allCategory,
+    categorySlugs = {},
+    initialQuery = '',
+    initialFavorites = [],
+    persistFavorites = false,
+    favoriteStoreUrl = '',
+    favoriteDeleteUrl = '',
+    favoriteErrorMessage = '',
+) => ({
     query: initialQuery,
     activeCategory: initialCategory,
     products,
     categorySlugs,
-    favorites: [],
+    favorites: initialFavorites,
+    persistFavorites,
+    favoriteStoreUrl,
+    favoriteDeleteUrl,
+    favoriteErrorMessage,
+    favoriteMessage: '',
     locationMessage: '',
 
     init() {
+        let localFavorites = [];
+
         try {
             const savedFavorites = window.localStorage.getItem('somba-market:favorites');
-            if (savedFavorites === null) return;
+            if (savedFavorites !== null) {
+                const parsedFavorites = JSON.parse(savedFavorites);
+                if (!Array.isArray(parsedFavorites) || !parsedFavorites.every((slug) => typeof slug === 'string')) {
+                    throw new TypeError('Saved product favorites must be an array of slugs.');
+                }
 
-            const parsedFavorites = JSON.parse(savedFavorites);
-            if (!Array.isArray(parsedFavorites) || !parsedFavorites.every((slug) => typeof slug === 'string')) {
-                throw new TypeError('Saved product favorites must be an array of slugs.');
+                localFavorites = parsedFavorites;
             }
-
-            this.favorites = parsedFavorites;
         } catch (error) {
             console.error('Unable to load saved product favorites.', error);
+        }
+
+        const accountFavorites = Array.isArray(this.favorites) ? this.favorites : [];
+        this.favorites = this.persistFavorites
+            ? [...new Set([...accountFavorites, ...localFavorites])]
+            : localFavorites;
+
+        if (this.persistFavorites && localFavorites.length > 0) {
+            const guestFavorites = localFavorites.filter((slug) => !accountFavorites.includes(slug));
+            Promise.all(guestFavorites.map((slug) => this.persistFavorite(slug, true)))
+                .then(() => window.localStorage.removeItem('somba-market:favorites'))
+                .catch((error) => {
+                    this.favoriteMessage = this.favoriteErrorMessage;
+                    console.error('Unable to sync guest favorites to the customer account.', error);
+                });
         }
     },
 
@@ -114,15 +147,51 @@ Alpine.data('publicCatalog', (products, allCategory, initialCategory = allCatego
         return this.favorites.includes(slug);
     },
 
-    toggleFavorite(slug) {
-        this.favorites = this.isFavorite(slug)
+    async toggleFavorite(slug) {
+        const wasFavorite = this.isFavorite(slug);
+        const nextFavorites = wasFavorite
             ? this.favorites.filter((favorite) => favorite !== slug)
             : [...this.favorites, slug];
 
-        try {
-            window.localStorage.setItem('somba-market:favorites', JSON.stringify(this.favorites));
-        } catch (error) {
-            console.error('Unable to save product favorites.', error);
+        if (!this.persistFavorites) {
+            try {
+                window.localStorage.setItem('somba-market:favorites', JSON.stringify(nextFavorites));
+            } catch (error) {
+                this.favoriteMessage = this.favoriteErrorMessage;
+                console.error('Unable to save product favorites.', error);
+                return;
+            }
+        }
+
+        this.favorites = nextFavorites;
+        this.favoriteMessage = '';
+
+        if (this.persistFavorites) {
+            try {
+                await this.persistFavorite(slug, !wasFavorite);
+            } catch (error) {
+                this.favorites = wasFavorite
+                    ? [...this.favorites, slug]
+                    : this.favorites.filter((favorite) => favorite !== slug);
+                this.favoriteMessage = this.favoriteErrorMessage;
+                console.error('Unable to save account product favorite.', error);
+            }
+        }
+    },
+
+    async persistFavorite(slug, shouldSave) {
+        const template = shouldSave ? this.favoriteStoreUrl : this.favoriteDeleteUrl;
+        const response = await fetch(template.replace('__slug__', encodeURIComponent(slug)), {
+            method: shouldSave ? 'POST' : 'DELETE',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error(`Favorite synchronization failed with HTTP ${response.status}.`);
         }
     },
 
@@ -158,6 +227,37 @@ Alpine.data('publicCatalog', (products, allCategory, initialCategory = allCatego
     },
 }));
 
+Alpine.data('serviceLocation', () => ({
+    message: '',
+
+    detectProvince(form) {
+        this.message = '';
+
+        if (!navigator.geolocation) {
+            this.message = form.dataset.unavailableMessage;
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) => {
+                form.elements.latitude.value = coords.latitude;
+                form.elements.longitude.value = coords.longitude;
+                form.submit();
+            },
+            (error) => {
+                this.message = error.code === error.PERMISSION_DENIED
+                    ? form.dataset.deniedMessage
+                    : form.dataset.unavailableMessage;
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+        );
+    },
+}));
+
+Alpine.data('serviceRequestMode', (initialMode) => ({
+    mode: initialMode,
+}));
+
 Alpine.data('cartGroup', (items) => ({
     items,
     quantities: {},
@@ -176,6 +276,11 @@ Alpine.data('cartGroup', (items) => ({
             item.stock,
             Math.max(1, Math.trunc(Number(value) || 1)),
         );
+    },
+
+    saveQuantity(id, value, form, nextTick) {
+        this.setQuantity(id, value);
+        nextTick(() => form.requestSubmit());
     },
 
     formatMoney(cents, currency) {

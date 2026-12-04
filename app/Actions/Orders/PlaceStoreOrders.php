@@ -15,7 +15,7 @@ class PlaceStoreOrders
 {
     /**
      * @param  array<int|string, int|string>  $cart
-     * @param  array{customer_name: string, customer_phone: string, delivery_address: string}  $customerDetails
+     * @param  array{customer_name: string, customer_phone: string, delivery_address: string, delivery_method: string}  $customerDetails
      * @return Collection<int, Order>
      */
     public function execute(User $customer, array $cart, array $customerDetails): Collection
@@ -112,6 +112,9 @@ class PlaceStoreOrders
                     'customer_name' => $customerDetails['customer_name'],
                     'customer_phone' => $customerDetails['customer_phone'],
                     'delivery_address' => $customerDetails['delivery_address'],
+                    'delivery_method' => $customerDetails['delivery_method'],
+                    'payment_method' => 'cash',
+                    'delivery_fee' => $customerDetails['delivery_method'] === 'pickup' ? '0.00' : null,
                     'status' => Order::STATUS_PENDING,
                     'currency' => $firstItem['product']->currency,
                     'subtotal' => $subtotal,

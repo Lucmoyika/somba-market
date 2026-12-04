@@ -3,6 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#f97316">
         <title>{{ $store->name }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -42,6 +43,17 @@
                                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
                                 </a>
                             @endif
+                            @auth
+                                @if (auth()->user()->hasRole('customer'))
+                                    <form method="POST" action="{{ route('customer.favorites.'.($isStoreFavorite ? 'destroy' : 'store'), ['store', $store->slug]) }}">
+                                        @csrf
+                                        @if ($isStoreFavorite) @method('DELETE') @endif
+                                        <button class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white transition hover:bg-white/20">
+                                            {{ $isStoreFavorite ? __('Remove from favorites') : __('Add to favorites') }}
+                                        </button>
+                                    </form>
+                                @endif
+                            @endauth
                         </div>
                     </div>
                     <div class="relative min-h-56 bg-slate-800 lg:min-h-full">
@@ -58,7 +70,7 @@
                 </div>
             </section>
 
-            <section class="mt-10" x-data="publicCatalog(@js($products), @js(__('All')))">
+            <section class="mt-10" x-data="publicCatalog(@js($products), @js(__('All')), @js(__('All')), {}, '', @js($favoriteSlugs), @js(auth()->user()?->hasRole('customer') ?? false), @js(route('customer.favorites.store', ['type' => 'product', 'slug' => '__slug__'])), @js(route('customer.favorites.destroy', ['type' => 'product', 'slug' => '__slug__'])), @js(__('Unable to sync favorites. Try again.')))">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <p class="sombra-section-title">{{ __('Shop this store') }}</p>

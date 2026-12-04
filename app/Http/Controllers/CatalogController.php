@@ -10,11 +10,36 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Validator;
 
 class CatalogController extends Controller
 {
     public function index(Request $request): View
     {
+        $currencyOptions = $this->availableCurrencies();
+        $filterValidator = Validator::make($request->query(), [
+            'min_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'max_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'currency' => ['required_with:min_price,max_price', 'nullable', 'string', Rule::in($currencyOptions)],
+            'in_stock' => ['sometimes', 'boolean'],
+            'sort' => ['nullable', Rule::in(['relevance', 'price_asc', 'price_desc'])],
+        ]);
+        $filterValidator->after(function ($validator) use ($request): void {
+            $minimum = $request->query('min_price');
+            $maximum = $request->query('max_price');
+
+            if (is_numeric($minimum) && is_numeric($maximum) && (float) $maximum < (float) $minimum) {
+                $validator->errors()->add('max_price', __('The maximum price must be at least the minimum price.'));
+            }
+        });
+        abort_if($filterValidator->fails(), 422, $filterValidator->errors()->first());
+        $validatedFilters = $filterValidator->validated();
+        $activeMinPrice = $validatedFilters['min_price'] ?? '';
+        $activeMaxPrice = $validatedFilters['max_price'] ?? '';
+        $activeCurrency = $validatedFilters['currency'] ?? '';
+        $inStockOnly = $request->boolean('in_stock');
+        $activeSort = $validatedFilters['sort'] ?? 'relevance';
         $cityOptions = Store::query()
             ->where('status', Store::STATUS_ACTIVE)
             ->whereHas('vendor', fn ($query) => $query->where('status', Vendor::STATUS_ACTIVE))
@@ -53,9 +78,39 @@ class CatalogController extends Controller
             ->when($activeCity !== '', fn ($query) => $query->whereHas(
                 'store',
                 fn ($storeQuery) => $storeQuery->where('city', $activeCity),
+            ))
+            ->when($activeMinPrice !== '', fn ($query) => $query->where('products.price', '>=', $activeMinPrice))
+            ->when($activeMaxPrice !== '', fn ($query) => $query->where('products.price', '<=', $activeMaxPrice))
+            ->when($activeCurrency !== '', fn ($query) => $query->where('products.currency', $activeCurrency))
+            ->when($inStockOnly, fn ($query) => $query->where('products.stock', '>', 0))
+            ->when(is_string($request->query('category')) && $request->query('category') !== '', fn ($query) => $query->whereHas(
+                'category',
+                fn ($categoryQuery) => $categoryQuery->where('slug', $request->query('category'))->where('is_active', true),
             ));
 
-        if ($hasLocation) {
+        $activeFilters = [
+            'min_price' => $activeMinPrice,
+            'max_price' => $activeMaxPrice,
+            'currency' => $activeCurrency,
+            'in_stock' => $inStockOnly,
+            'sort' => $activeSort,
+        ];
+        $favoriteSlugs = [];
+
+        if ($request->user()?->hasRole('customer')) {
+            $favoriteSlugs = $request->user()->favorites()
+                ->where('favoritable_type', Product::class)
+                ->join('products as favorite_products', 'favorites.favoritable_id', '=', 'favorite_products.id')
+                ->pluck('favorite_products.slug')
+                ->all();
+        }
+
+        if ($activeSort === 'price_asc' || $activeSort === 'price_desc') {
+            $productQuery
+                ->orderByDesc('products.is_featured')
+                ->orderBy('products.price', $activeSort === 'price_asc' ? 'asc' : 'desc')
+                ->orderByDesc('products.id');
+        } elseif ($hasLocation) {
             $latitude = (float) $location['latitude'];
             $longitude = (float) $location['longitude'];
             $longitudeScaleSquared = cos(deg2rad($latitude)) ** 2;
@@ -69,16 +124,16 @@ class CatalogController extends Controller
                     '((nearby_stores.latitude - ?) * (nearby_stores.latitude - ?) + (nearby_stores.longitude - ?) * (nearby_stores.longitude - ?) * ?)',
                     [$latitude, $latitude, $longitude, $longitude, $longitudeScaleSquared],
                 )
-                ->orderByDesc('products.id')
-                ->take(8);
+                ->orderByDesc('products.id');
         } else {
             $productQuery
                 ->orderByDesc('is_featured')
-                ->latest()
-                ->take(8);
+                ->latest('products.created_at')
+                ->orderByDesc('products.id');
         }
 
-        $products = $productQuery->get()
+        $productPaginator = $productQuery->paginate(24)->withQueryString();
+        $products = $productPaginator->getCollection()
             ->map(fn (Product $product) => $this->publicProductData(
                 $product,
                 $hasLocation ? $location : null,
@@ -86,7 +141,18 @@ class CatalogController extends Controller
             ->values()
             ->all();
 
-        if ($products === [] && $activeCity === '' && ! $hasLocation && $activeSearch === '') {
+        $hasActiveFilters = $activeCity !== ''
+            || $hasLocation
+            || $activeSearch !== ''
+            || $activeMinPrice !== ''
+            || $activeMaxPrice !== ''
+            || $activeCurrency !== ''
+            || $inStockOnly
+            || $activeSort !== 'relevance'
+            || $productPaginator->currentPage() > 1
+            || (is_string($request->query('category')) && $request->query('category') !== '');
+
+        if ($products === [] && ! $hasActiveFilters) {
             $products = $this->demoProducts();
         }
 
@@ -159,6 +225,7 @@ class CatalogController extends Controller
         $hasDemoProducts = collect($products)->contains('is_demo', true);
 
         return view('welcome', compact(
+            'activeFilters',
             'activeSearch',
             'activeCategory',
             'activeCategorySlug',
@@ -167,12 +234,15 @@ class CatalogController extends Controller
             'categoryCards',
             'categorySlugs',
             'cityOptions',
+            'currencyOptions',
             'featuredProducts',
+            'favoriteSlugs',
             'hasLocation',
             'hasDemoProducts',
             'navigationCategories',
             'nearbyStores',
             'products',
+            'productPaginator',
             'regularProducts',
         ));
     }
@@ -185,6 +255,11 @@ class CatalogController extends Controller
             'city' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'string', 'max:120'],
             'q' => ['nullable', 'string', 'max:120'],
+            'min_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'max_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'currency' => ['required_with:min_price,max_price', 'nullable', 'string', Rule::in($this->availableCurrencies())],
+            'in_stock' => ['nullable', 'boolean'],
+            'sort' => ['nullable', Rule::in(['relevance', 'price_asc', 'price_desc'])],
         ]);
 
         $request->session()->put('catalog_location', [
@@ -196,7 +271,12 @@ class CatalogController extends Controller
             'category' => $validated['category'] ?? null,
             'city' => $validated['city'] ?? null,
             'q' => $validated['q'] ?? null,
-        ]));
+            'min_price' => $validated['min_price'] ?? null,
+            'max_price' => $validated['max_price'] ?? null,
+            'currency' => $validated['currency'] ?? null,
+            'in_stock' => $validated['in_stock'] ?? null,
+            'sort' => $validated['sort'] ?? null,
+        ], fn ($value) => $value !== null && $value !== ''));
     }
 
     public function clearLocation(Request $request): RedirectResponse
@@ -206,16 +286,26 @@ class CatalogController extends Controller
             'city' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'string', 'max:120'],
             'q' => ['nullable', 'string', 'max:120'],
+            'min_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'max_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'currency' => ['required_with:min_price,max_price', 'nullable', 'string', Rule::in($this->availableCurrencies())],
+            'in_stock' => ['nullable', 'boolean'],
+            'sort' => ['nullable', Rule::in(['relevance', 'price_asc', 'price_desc'])],
         ]);
 
         return redirect()->route('home', array_filter([
             'category' => $validated['category'] ?? null,
             'city' => $validated['city'] ?? null,
             'q' => $validated['q'] ?? null,
-        ]));
+            'min_price' => $validated['min_price'] ?? null,
+            'max_price' => $validated['max_price'] ?? null,
+            'currency' => $validated['currency'] ?? null,
+            'in_stock' => $validated['in_stock'] ?? null,
+            'sort' => $validated['sort'] ?? null,
+        ], fn ($value) => $value !== null && $value !== ''));
     }
 
-    public function showStore(string $slug): View
+    public function showStore(Request $request, string $slug): View
     {
         $store = Store::query()
             ->where('slug', $slug)
@@ -234,8 +324,36 @@ class CatalogController extends Controller
             ->all();
 
         $storeImage = $products[0]['image'] ?? null;
+        $favoriteSlugs = [];
+        $isStoreFavorite = false;
 
-        return view('stores.show', compact('products', 'store', 'storeImage'));
+        if ($request->user()?->hasRole('customer')) {
+            $favorites = $request->user()->favorites();
+            $favoriteSlugs = (clone $favorites)
+                ->where('favoritable_type', Product::class)
+                ->join('products as favorite_products', 'favorites.favoritable_id', '=', 'favorite_products.id')
+                ->pluck('favorite_products.slug')
+                ->all();
+            $isStoreFavorite = (clone $favorites)
+                ->where('favoritable_type', Store::class)
+                ->where('favoritable_id', $store->id)
+                ->exists();
+        }
+
+        return view('stores.show', compact('favoriteSlugs', 'isStoreFavorite', 'products', 'store', 'storeImage'));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function availableCurrencies(): array
+    {
+        return Product::query()
+            ->availableForPurchase()
+            ->distinct()
+            ->orderBy('currency')
+            ->pluck('currency')
+            ->all();
     }
 
     /**
@@ -453,7 +571,7 @@ class CatalogController extends Controller
         ];
     }
 
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View
     {
         $product = Product::query()
             ->where('slug', $slug)
@@ -461,6 +579,13 @@ class CatalogController extends Controller
             ->with(['category:id,name', 'store:id,name,slug,description,city,province,address,phone,latitude,longitude'])
             ->firstOrFail();
 
-        return view('products.show', compact('product'));
+        $isFavorite = $request->user()?->hasRole('customer')
+            ? $request->user()->favorites()
+                ->where('favoritable_type', Product::class)
+                ->where('favoritable_id', $product->id)
+                ->exists()
+            : false;
+
+        return view('products.show', compact('isFavorite', 'product'));
     }
 }

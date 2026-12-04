@@ -46,6 +46,12 @@
                     </a>
                 @endif
             </div>
+            <a href="{{ route('customer.service-bookings.index') }}" class="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-orange-200 hover:text-orange-700">
+                {{ __('My service requests') }} <span aria-hidden="true">→</span>
+            </a>
+            <a href="{{ route('customer.favorites.index') }}" class="ml-2 mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-orange-200 hover:text-orange-700">
+                {{ __('My favorites') }} <span aria-hidden="true">→</span>
+            </a>
 
             <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-orange-200 bg-orange-50 p-5 dark:border-orange-900/60 dark:bg-orange-950/30">
                 <div>

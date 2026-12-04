@@ -29,7 +29,21 @@
                 <form method="POST" action="{{ route('customer.checkout.store') }}" class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
                     @csrf
                     <h2 class="text-xl font-bold text-slate-950">{{ __('Where should we deliver?') }}</h2>
-                    <div class="mt-5 space-y-4">
+                    <div class="mt-5 space-y-4" x-data="{ delivery: @js(old('delivery_method', 'delivery') === 'delivery') }" x-on:change="if ($event.target.name === 'delivery_method') delivery = $event.target.value === 'delivery'">
+                        <fieldset>
+                            <legend class="mb-2 block text-sm font-semibold text-slate-700">{{ __('How would you like to receive your order?') }}</legend>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4">
+                                    <input type="radio" name="delivery_method" value="delivery" @checked(old('delivery_method', 'delivery') === 'delivery') required class="mt-1 accent-orange-600">
+                                    <span><span class="block font-semibold text-slate-900">{{ __('Home delivery') }}</span><span class="mt-1 block text-xs text-slate-500">{{ __('The seller will confirm the delivery fee before dispatch.') }}</span></span>
+                                </label>
+                                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4">
+                                    <input type="radio" name="delivery_method" value="pickup" @checked(old('delivery_method') === 'pickup') required class="mt-1 accent-orange-600">
+                                    <span><span class="block font-semibold text-slate-900">{{ __('Store pickup') }}</span><span class="mt-1 block text-xs text-slate-500">{{ __('Collect your order directly from the store.') }}</span></span>
+                                </label>
+                            </div>
+                            @error('delivery_method')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
+                        </fieldset>
                         <div>
                             <label for="customer_name" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Recipient name') }}</label>
                             <input id="customer_name" name="customer_name" type="text" value="{{ old('customer_name', auth()->user()->name) }}" autocomplete="name" required maxlength="255" class="sombra-input w-full rounded-xl">
@@ -42,11 +56,11 @@
                         </div>
                         <div>
                             <label for="delivery_address" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Delivery address') }}</label>
-                            <textarea id="delivery_address" name="delivery_address" rows="4" autocomplete="street-address" required maxlength="2000" class="sombra-input w-full rounded-xl">{{ old('delivery_address') }}</textarea>
+                            <textarea id="delivery_address" name="delivery_address" rows="4" autocomplete="street-address" x-bind:required="delivery" x-bind:disabled="!delivery" maxlength="2000" class="sombra-input w-full rounded-xl disabled:bg-slate-100">{{ old('delivery_address') }}</textarea>
                             @error('delivery_address')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                         </div>
                     </div>
-                    <p class="mt-5 rounded-xl border border-orange-100 bg-orange-50 p-4 text-sm leading-6 text-orange-900">{{ __('No online payment is collected in this first checkout step. The seller will follow up about payment and delivery.') }}</p>
+                    <p class="mt-5 rounded-xl border border-orange-100 bg-orange-50 p-4 text-sm leading-6 text-orange-900">{{ __('Cash is paid when you collect or receive your order. Delivery fees are confirmed by the seller and are not included in the subtotal.') }}</p>
                     <button type="submit" class="sombra-btn-primary mt-6 w-full justify-center rounded-xl px-5 py-3">{{ __('Place orders') }}</button>
                 </form>
 
@@ -62,9 +76,12 @@
                                 <h3 class="font-semibold text-slate-800">{{ $storeName }}</h3>
                                 <ul class="mt-2 space-y-2 text-sm text-slate-600">
                                     @foreach ($group as $item)
-                                        <li class="flex justify-between gap-3">
-                                            <span>{{ $item['quantity'] }} × {{ $item['product']->name }}</span>
-                                            <span class="shrink-0">{{ number_format((float) $item['line_total'], 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }} {{ $currency }}</span>
+                                        <li class="flex items-start justify-between gap-4">
+                                            <span class="min-w-0">
+                                                <span class="block font-medium text-slate-800">{{ $item['quantity'] }} × {{ $item['product']->name }}</span>
+                                                <span class="mt-1 block text-xs text-slate-500">{{ __('Unit price') }}: {{ number_format((float) $item['product']->price, 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }} {{ $currency }}</span>
+                                            </span>
+                                            <span class="shrink-0 pt-0.5 text-right font-semibold text-slate-800">{{ number_format((float) $item['line_total'], 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }} {{ $currency }}</span>
                                         </li>
                                     @endforeach
                                 </ul>

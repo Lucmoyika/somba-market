@@ -57,7 +57,12 @@
                     <dl class="mt-4 space-y-4 text-sm">
                         <div><dt class="font-semibold text-slate-500">{{ __('Recipient name') }}</dt><dd class="mt-1 text-slate-900">{{ $order->customer_name }}</dd></div>
                         <div><dt class="font-semibold text-slate-500">{{ __('Phone number') }}</dt><dd class="mt-1 text-slate-900">{{ $order->customer_phone }}</dd></div>
-                        <div><dt class="font-semibold text-slate-500">{{ __('Delivery address') }}</dt><dd class="mt-1 whitespace-pre-line text-slate-900">{{ $order->delivery_address }}</dd></div>
+                        <div><dt class="font-semibold text-slate-500">{{ __('Fulfillment') }}</dt><dd class="mt-1 text-slate-900">{{ $order->delivery_method === 'pickup' ? __('Store pickup') : __('Home delivery') }}</dd></div>
+                        @if ($order->delivery_method === 'delivery')
+                            <div><dt class="font-semibold text-slate-500">{{ __('Delivery address') }}</dt><dd class="mt-1 whitespace-pre-line text-slate-900">{{ $order->delivery_address }}</dd></div>
+                            <div><dt class="font-semibold text-slate-500">{{ __('Delivery fee') }}</dt><dd class="mt-1 text-slate-900">{{ $order->delivery_fee === null ? __('To be confirmed by the seller') : number_format((float) $order->delivery_fee, 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',').' '.$order->currency }}</dd></div>
+                        @endif
+                        <div><dt class="font-semibold text-slate-500">{{ __('Payment method') }}</dt><dd class="mt-1 text-slate-900">{{ __('Cash on pickup or delivery') }}</dd></div>
                     </dl>
                     @if ($order->canBeCancelledByCustomer())
                         <form method="POST" action="{{ route('customer.orders.cancel', $order) }}" class="mt-6 border-t border-slate-100 pt-5">

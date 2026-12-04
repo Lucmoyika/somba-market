@@ -9,9 +9,12 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\Customer\FavoriteController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
+use App\Http\Controllers\Customer\ServiceBookingController;
 use App\Http\Controllers\Customer\VendorApplicationController;
 use App\Http\Controllers\Delivery\DashboardController as DeliveryDashboardController;
+use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SuperAdmin\AdminController as SuperAdminAdminController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
@@ -19,6 +22,8 @@ use App\Http\Controllers\SuperAdmin\SettingsController as SuperAdminSettingsCont
 use App\Http\Controllers\Support\DashboardController as SupportDashboardController;
 use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
 use App\Http\Controllers\Vendor\ProductController as VendorProductController;
+use App\Http\Controllers\Vendor\ServiceController as VendorServiceController;
+use App\Http\Controllers\Vendor\ServiceBookingController as VendorServiceBookingController;
 use App\Http\Controllers\Vendor\StoreController as VendorStoreController;
 use App\Http\Controllers\Vendor\VendorController;
 use App\Models\User;
@@ -31,6 +36,9 @@ Route::post('/nearby-location', [CatalogController::class, 'storeLocation'])->na
 Route::delete('/nearby-location', [CatalogController::class, 'clearLocation'])->name('catalog.location.destroy');
 Route::get('/boutiques/{slug}', [CatalogController::class, 'showStore'])->name('stores.show');
 Route::get('/produits/{slug}', [CatalogController::class, 'show'])->name('products.show');
+Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
+Route::post('/services/location', [ServiceController::class, 'storeLocation'])->name('services.location.store');
+Route::get('/services/{service:slug}', [ServiceController::class, 'show'])->name('services.show');
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart/items/{productId}', [CartController::class, 'store'])->whereNumber('productId')->name('cart.items.store');
 Route::patch('/cart/items/{productId}', [CartController::class, 'update'])->whereNumber('productId')->name('cart.items.update');
@@ -182,6 +190,9 @@ Route::middleware([
             Route::get('/dashboard', VendorDashboardController::class)->name('dashboard');
             Route::resource('stores', VendorStoreController::class)->except('show');
             Route::resource('products', VendorProductController::class)->except('show');
+            Route::resource('services', VendorServiceController::class)->except('show');
+            Route::get('/service-requests', [VendorServiceBookingController::class, 'index'])->name('service-bookings.index');
+            Route::patch('/service-requests/{booking}/respond', [VendorServiceBookingController::class, 'respond'])->name('service-bookings.respond');
         });
 
     Route::resource('vendors', VendorController::class)
@@ -200,6 +211,9 @@ Route::middleware([
         ->middleware('role:customer')
         ->group(function () {
             Route::get('/dashboard', CustomerDashboardController::class)->name('dashboard');
+            Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
+            Route::post('/favorites/{type}/{slug}', [FavoriteController::class, 'store'])->name('favorites.store');
+            Route::delete('/favorites/{type}/{slug}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
             Route::get('/vendor-application', [VendorApplicationController::class, 'create'])->name('vendor-application.create');
             Route::post('/vendor-application', [VendorApplicationController::class, 'store'])->name('vendor-application.store');
             Route::get('/orders', [CustomerOrderController::class, 'index'])
@@ -217,6 +231,10 @@ Route::middleware([
             Route::post('/checkout', [CheckoutController::class, 'store'])
                 ->middleware('permission:orders.create')
                 ->name('checkout.store');
+            Route::get('/service-bookings', [ServiceBookingController::class, 'index'])->name('service-bookings.index');
+            Route::post('/services/{service:slug}/bookings', [ServiceBookingController::class, 'store'])->name('services.bookings.store');
+            Route::post('/service-bookings/{booking}/cancel', [ServiceBookingController::class, 'cancel'])->name('service-bookings.cancel');
+            Route::post('/service-bookings/{booking}/accept-quote', [ServiceBookingController::class, 'acceptQuote'])->name('service-bookings.accept-quote');
         });
 
     Route::prefix('delivery')

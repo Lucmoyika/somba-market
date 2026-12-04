@@ -58,6 +58,8 @@
                 <div class="mt-5 flex flex-wrap gap-3">
                     <a href="{{ route('vendor.stores.index') }}" class="sombra-btn-secondary rounded-xl">{{ __('Manage stores') }}</a>
                     <a href="{{ route('vendor.products.index') }}" class="sombra-btn-secondary rounded-xl">{{ __('Manage products') }}</a>
+                    <a href="{{ route('vendor.services.index') }}" class="sombra-btn-secondary rounded-xl">{{ __('Manage services') }}</a>
+                    <a href="{{ route('vendor.service-bookings.index') }}" class="sombra-btn-secondary rounded-xl">{{ __('Service requests') }}</a>
                 </div>
             </section>
         @endif

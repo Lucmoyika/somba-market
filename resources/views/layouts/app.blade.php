@@ -199,6 +199,15 @@
                                         </span>
                                         {{ __('Your products') }}
                                     </x-nav-link>
+                                    <x-nav-link href="{{ route('vendor.services.index') }}" :active="request()->routeIs('vendor.services.*')">
+                                        <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
+                                        </span>
+                                        {{ __('Your services') }}
+                                    </x-nav-link>
+                                    <x-nav-link href="{{ route('vendor.service-bookings.index') }}" :active="request()->routeIs('vendor.service-bookings.*')">
+                                        {{ __('Service requests') }}
+                                    </x-nav-link>
                                 @endif
                                 @if(Auth::check() && (Auth::user()->can('vendors.view') || Auth::user()->hasRole('vendor')))
                                     @if(Route::has('vendors.index'))

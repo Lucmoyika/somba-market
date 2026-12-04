@@ -22,7 +22,7 @@ class CartController extends Controller
         ]);
     }
 
-    public function store(Request $request, int $productId): RedirectResponse
+    public function store(Request $request, int $productId, CartService $cartService): RedirectResponse
     {
         $validated = $request->validate([
             'quantity' => ['sometimes', 'required', 'integer', 'min:1'],
@@ -50,7 +50,7 @@ class CartController extends Controller
         }
 
         $cart[$productId] = $newQuantity;
-        $request->session()->put('cart', $cart);
+        $cartService->saveForRequest($request, $cart);
 
         if ($request->boolean('buy_now')) {
             return to_route('customer.checkout.create');
@@ -59,7 +59,7 @@ class CartController extends Controller
         return to_route('cart.index')->with('success', __('Product added to your cart.'));
     }
 
-    public function update(Request $request, int $productId): RedirectResponse
+    public function update(Request $request, int $productId, CartService $cartService): RedirectResponse
     {
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1'],
@@ -85,21 +85,17 @@ class CartController extends Controller
 
         $cart = $request->session()->get('cart', []);
         $cart[$productId] = $quantity;
-        $request->session()->put('cart', $cart);
+        $cartService->saveForRequest($request, $cart);
 
         return to_route('cart.index')->with('success', __('Cart updated.'));
     }
 
-    public function destroy(Request $request, int $productId): RedirectResponse
+    public function destroy(Request $request, int $productId, CartService $cartService): RedirectResponse
     {
         $cart = $request->session()->get('cart', []);
         unset($cart[$productId]);
 
-        if ($cart === []) {
-            $request->session()->forget('cart');
-        } else {
-            $request->session()->put('cart', $cart);
-        }
+        $cartService->saveForRequest($request, $cart);
 
         return to_route('cart.index')->with('success', __('Product removed from your cart.'));
     }

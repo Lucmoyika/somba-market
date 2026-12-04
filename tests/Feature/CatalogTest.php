@@ -65,6 +65,55 @@ class CatalogTest extends TestCase
             ->assertSee('Boutique réelle');
     }
 
+    public function test_customer_favorites_are_account_scoped_idempotent_and_removable(): void
+    {
+        $customer = User::factory()->create();
+        $customer->assignRole('customer');
+        $otherCustomer = User::factory()->create();
+        $otherCustomer->assignRole('customer');
+
+        $this->actingAs($customer)
+            ->withSession(['locale' => 'en'])
+            ->postJson(route('customer.favorites.store', ['product', 'produit-reel']))
+            ->assertOk()
+            ->assertJson(['saved' => true]);
+        $this->postJson(route('customer.favorites.store', ['product', 'produit-reel']))
+            ->assertOk();
+        $this->postJson(route('customer.favorites.store', ['store', $this->store->slug]))
+            ->assertOk();
+
+        $this->assertDatabaseCount('favorites', 2);
+        $this->get(route('customer.favorites.index'))
+            ->assertOk()
+            ->assertSee('Produit réel')
+            ->assertSee('Boutique réelle')
+            ->assertSee('Saved products, stores, and services stay linked to your account.');
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Manage all favorites');
+        $this->get(route('products.show', 'produit-reel'))
+            ->assertOk()
+            ->assertSee('Remove from favorites');
+        $this->get(route('stores.show', $this->store->slug))
+            ->assertOk()
+            ->assertSee('Remove from favorites');
+
+        $this->actingAs($otherCustomer)
+            ->deleteJson(route('customer.favorites.destroy', ['product', 'produit-reel']))
+            ->assertOk();
+        $this->assertDatabaseHas('favorites', [
+            'user_id' => $customer->id,
+            'favoritable_type' => Product::class,
+            'favoritable_id' => Product::query()->where('slug', 'produit-reel')->value('id'),
+        ]);
+
+        $this->actingAs($customer)
+            ->deleteJson(route('customer.favorites.destroy', ['product', 'produit-reel']))
+            ->assertOk()
+            ->assertJson(['saved' => false]);
+        $this->assertDatabaseCount('favorites', 1);
+    }
+
     public function test_the_public_navigation_preview_shows_products_from_the_session_cart(): void
     {
         $product = Product::query()->where('slug', 'produit-reel')->firstOrFail();
@@ -191,6 +240,155 @@ class CatalogTest extends TestCase
             ->assertDontSee('Produit de Bukavu')
             ->assertSee('Filtrer par ville')
             ->assertSee('Goma');
+    }
+
+    public function test_the_catalog_filters_by_currency_price_and_stock_and_sorts_by_price(): void
+    {
+        Product::query()->where('slug', 'produit-reel')->update([
+            'price' => 1000,
+            'stock' => 5,
+        ]);
+        Product::create([
+            'store_id' => $this->store->id,
+            'category_id' => $this->category->id,
+            'name' => 'Produit à prix moyen',
+            'slug' => 'produit-prix-moyen',
+            'price' => 2000,
+            'currency' => 'CDF',
+            'stock' => 3,
+            'is_demo' => false,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+        Product::create([
+            'store_id' => $this->store->id,
+            'category_id' => $this->category->id,
+            'name' => 'Produit à prix bas',
+            'slug' => 'produit-prix-bas',
+            'price' => 1500,
+            'currency' => 'CDF',
+            'stock' => 2,
+            'is_demo' => false,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+        Product::create([
+            'store_id' => $this->store->id,
+            'category_id' => $this->category->id,
+            'name' => 'Produit épuisé',
+            'slug' => 'produit-epuise',
+            'price' => 1800,
+            'currency' => 'CDF',
+            'stock' => 0,
+            'is_demo' => false,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+        Product::create([
+            'store_id' => $this->store->id,
+            'category_id' => $this->category->id,
+            'name' => 'Produit en dollars',
+            'slug' => 'produit-en-dollars',
+            'price' => 10,
+            'currency' => 'USD',
+            'stock' => 2,
+            'is_demo' => false,
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+
+        $response = $this->withSession(['locale' => 'fr'])
+            ->get(route('home', [
+                'currency' => 'CDF',
+                'min_price' => 1400,
+                'max_price' => 2500,
+                'in_stock' => 1,
+                'sort' => 'price_asc',
+            ]))
+            ->assertOk()
+            ->assertSee('Produit à prix bas')
+            ->assertSee('Produit à prix moyen')
+            ->assertDontSee('Produit réel')
+            ->assertDontSee('Produit épuisé')
+            ->assertDontSee('Produit en dollars');
+
+        $content = $response->getContent();
+        $lowerPricePosition = strpos($content, 'Produit à prix bas');
+        $higherPricePosition = strpos($content, 'Produit à prix moyen');
+
+        $this->assertNotFalse($lowerPricePosition);
+        $this->assertNotFalse($higherPricePosition);
+        $this->assertLessThan($higherPricePosition, $lowerPricePosition);
+    }
+
+    public function test_the_catalog_displays_more_than_eight_products(): void
+    {
+        for ($index = 1; $index <= 9; $index++) {
+            Product::create([
+                'store_id' => $this->store->id,
+                'category_id' => $this->category->id,
+                'name' => "Produit catalogue {$index}",
+                'slug' => "produit-catalogue-{$index}",
+                'price' => 1000 + $index,
+                'currency' => 'CDF',
+                'stock' => 1,
+                'is_demo' => false,
+                'status' => Product::STATUS_ACTIVE,
+            ]);
+        }
+
+        $this->withSession(['locale' => 'fr'])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Produit catalogue 9');
+    }
+
+    public function test_the_catalog_paginates_products_beyond_the_first_page(): void
+    {
+        for ($index = 1; $index <= 24; $index++) {
+            Product::create([
+                'store_id' => $this->store->id,
+                'category_id' => $this->category->id,
+                'name' => "Produit paginé {$index}",
+                'slug' => "produit-pagine-{$index}",
+                'price' => 1000 + $index,
+                'currency' => 'CDF',
+                'stock' => 1,
+                'is_demo' => false,
+                'status' => Product::STATUS_ACTIVE,
+            ]);
+        }
+
+        $this->withSession(['locale' => 'fr'])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Produit paginé 24');
+
+        $this->get(route('home', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Produit réel')
+            ->assertDontSee('Produit paginé');
+    }
+
+    public function test_an_empty_filtered_catalog_does_not_replace_results_with_demo_products(): void
+    {
+        $this->withSession(['locale' => 'en'])
+            ->get(route('home', [
+                'currency' => 'CDF',
+                'min_price' => 999999,
+                'max_price' => 999999,
+            ]))
+            ->assertOk()
+            ->assertSee('No products found')
+            ->assertDontSee('Fresh produce basket');
+    }
+
+    public function test_price_range_requires_a_currency_and_a_valid_order(): void
+    {
+        $this->get(route('home', [
+            'min_price' => 1500,
+            'max_price' => 1000,
+        ]))->assertUnprocessable();
+
+        $this->get(route('home', [
+            'min_price' => 1000,
+        ]))->assertUnprocessable();
     }
 
     public function test_location_search_saves_coordinates_and_orders_products_by_nearest_store(): void
