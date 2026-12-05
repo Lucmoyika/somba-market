@@ -164,7 +164,12 @@ class CatalogTest extends TestCase
             ->assertSee('name="q"', false)
             ->assertSee('Discover local stores')
             ->assertSee('Boutique réelle')
-            ->assertSee('View store');
+            ->assertSee('View store')
+            ->assertSee('Shop local with confidence')
+            ->assertSee('Find help for your next project')
+            ->assertSee('aria-label="Next image"', false)
+            ->assertSee('Pause carousel')
+            ->assertSee('Play carousel');
     }
 
     public function test_public_search_filters_products_and_shows_an_empty_state_without_demo_fallback(): void

@@ -76,28 +76,86 @@
                         </div>
                     </div>
 
-                    <div class="relative mx-auto w-full max-w-xl">
+                    <div
+                        class="relative mx-auto w-full max-w-xl"
+                        data-reveal
+                        x-data="heroShowcase(@js([
+                            [
+                                'image' => 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1400&q=82',
+                                'alt' => __('A market stall with fresh, colorful produce'),
+                                'eyebrow' => __('Great finds start here'),
+                                'title' => __('A selection for you'),
+                            ],
+                            [
+                                'image' => 'https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?auto=format&fit=crop&w=1400&q=82',
+                                'alt' => __('A welcoming local shop with a curated selection'),
+                                'eyebrow' => __('Your neighborhood, connected'),
+                                'title' => __('Shop local with confidence'),
+                            ],
+                            [
+                                'image' => 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1400&q=82',
+                                'alt' => __('A local professional at work on a home improvement project'),
+                                'eyebrow' => __('Local skills, real people'),
+                                'title' => __('Find help for your next project'),
+                            ],
+                        ]))"
+                        x-on:mouseenter="isHovered = true"
+                        x-on:mouseleave="isHovered = false"
+                        x-on:focusin="isFocused = true"
+                        x-on:focusout="if (!$el.contains($event.relatedTarget)) isFocused = false"
+                    >
                         <div class="absolute -left-8 top-10 h-40 w-40 rounded-full bg-amber-200/70 blur-3xl"></div>
                         <div class="absolute -bottom-8 -right-6 h-48 w-48 rounded-full bg-orange-300/60 blur-3xl"></div>
                         <div class="relative overflow-hidden rounded-[2rem] bg-slate-200 shadow-2xl shadow-orange-900/10">
                             <img
-                                src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1400&q=90"
+                                x-bind:src="slides[activeIndex].image"
+                                x-bind:alt="slides[activeIndex].alt"
+                                src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1400&q=82"
                                 alt="{{ __('A market stall with fresh, colorful produce') }}"
                                 fetchpriority="high"
-                                class="h-[340px] w-full object-cover sm:h-[440px]"
+                                decoding="async"
+                                class="somba-hero-image h-[340px] w-full object-cover transition-opacity duration-500 sm:h-[440px]"
+                                x-bind:class="isChanging ? 'opacity-70' : 'opacity-100'"
                             >
-                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"></div>
+                            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/5 to-transparent"></div>
                             <div class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-white sm:p-7">
-                                <div>
-                                    <p class="text-sm font-medium text-white/80">{{ __('Great finds start here') }}</p>
-                                    <p class="mt-1 text-xl font-bold sm:text-2xl">{{ __('A selection for you') }}</p>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-white/80" x-text="slides[activeIndex].eyebrow">{{ __('Great finds start here') }}</p>
+                                    <p class="mt-1 text-xl font-bold sm:text-2xl" x-text="slides[activeIndex].title">{{ __('A selection for you') }}</p>
+                                    <div class="mt-4 flex items-center gap-2" role="group" aria-label="{{ __('Choose a featured image') }}">
+                                        <template x-for="(slide, index) in slides" :key="slide.image">
+                                            <button
+                                                type="button"
+                                                x-on:click="goTo(index)"
+                                                x-bind:aria-label="`{{ __('Show image') }} ${index + 1}`"
+                                                x-bind:aria-current="activeIndex === index ? 'true' : null"
+                                                x-bind:class="activeIndex === index ? 'w-7 bg-white' : 'w-2 bg-white/55 hover:bg-white/80'"
+                                                class="h-2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+                                            ></button>
+                                        </template>
+                                    </div>
                                 </div>
-                                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-md" aria-hidden="true">
-                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-                                </span>
+                                <div class="flex shrink-0 items-center gap-2">
+                                    <button
+                                        type="button"
+                                        x-on:click="isUserPaused = !isUserPaused"
+                                        x-bind:aria-label="isUserPaused ? @js(__('Play carousel')) : @js(__('Pause carousel'))"
+                                        x-bind:title="isUserPaused ? @js(__('Play carousel')) : @js(__('Pause carousel'))"
+                                        class="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-slate-950/25 text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                                    >
+                                        <svg x-show="!isUserPaused" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM15 5h4v14h-4z"/></svg>
+                                        <svg x-cloak x-show="isUserPaused" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                                    </button>
+                                    <button type="button" x-on:click="previous" aria-label="{{ __('Previous image') }}" class="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-slate-950/25 text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                                    </button>
+                                    <button type="button" x-on:click="next" aria-label="{{ __('Next image') }}" class="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-slate-950/25 text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                        <div class="absolute -bottom-5 left-4 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xl sm:-left-5 sm:p-4">
+                        <div class="somba-hero-float absolute -bottom-5 left-4 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xl sm:-left-5 sm:p-4">
                             <div class="flex items-center gap-3">
                                 <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700" aria-hidden="true">
                                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h13v11H3zM16 11h3l3 3v4h-6z"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="18.5" cy="18.5" r="1.5"/></svg>
@@ -453,7 +511,7 @@
                     @if (count($nearbyStores) > 0)
                         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                             @foreach ($nearbyStores as $store)
-                                <article class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl">
+                                <article class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl" data-reveal style="transition-delay: {{ $loop->index * 55 }}ms">
                                     <a href="{{ route('stores.show', $store['slug']) }}" class="block">
                                         @if ($store['preview_image'])
                                             <img src="{{ $store['preview_image'] }}" alt="{{ $store['name'] }}" loading="lazy" class="h-40 w-full object-cover transition duration-500 group-hover:scale-105">

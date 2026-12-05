@@ -201,7 +201,77 @@ Alpine.data('publicCatalog', (
         return (this.activeCategory === allCategory || product.category === this.activeCategory)
             && (!term || text.includes(term));
     },
+}));
 
+Alpine.data('heroShowcase', (slides) => ({
+    slides,
+    activeIndex: 0,
+    isHovered: false,
+    isFocused: false,
+    isUserPaused: false,
+    isChanging: false,
+    isLoading: false,
+    timer: null,
+
+    get shouldPause() {
+        return this.isHovered || this.isFocused || this.isUserPaused;
+    },
+
+    init() {
+        if (this.slides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        this.timer = window.setInterval(() => {
+            if (!this.shouldPause && !document.hidden) {
+                this.next();
+            }
+        }, 7000);
+    },
+
+    destroy() {
+        if (this.timer !== null) {
+            window.clearInterval(this.timer);
+        }
+    },
+
+    next() {
+        this.goTo((this.activeIndex + 1) % this.slides.length);
+    },
+
+    previous() {
+        this.goTo((this.activeIndex - 1 + this.slides.length) % this.slides.length);
+    },
+
+    async goTo(index) {
+        if (this.isLoading || index === this.activeIndex) return;
+
+        this.isLoading = true;
+        const image = new Image();
+        image.src = this.slides[index].image;
+
+        try {
+            if (typeof image.decode === 'function') {
+                await image.decode();
+            } else {
+                await new Promise((resolve, reject) => {
+                    image.onload = resolve;
+                    image.onerror = reject;
+                });
+            }
+        } catch (error) {
+            this.isLoading = false;
+            console.error('Unable to load the next marketplace image.', error);
+            return;
+        }
+
+        this.isChanging = true;
+        window.setTimeout(() => {
+            this.activeIndex = index;
+            this.$nextTick(() => {
+                this.isChanging = false;
+                this.isLoading = false;
+            });
+        }, 180);
+    },
 }));
 
 Alpine.data('autoLocation', (hasLocation = false) => ({
