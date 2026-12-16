@@ -17,6 +17,7 @@
                         <h2 class="font-extrabold text-slate-950 dark:text-white">{{ $booking->service->name }}</h2>
                         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ $booking->customer_name }} · {{ $booking->customer_phone }}</p>
                         <p class="mt-1 text-sm text-slate-500">{{ $booking->service->store->name }} · {{ $booking->service->store->province ?: __('Province not set') }}</p>
+                        <a href="{{ route('vendor.messages.service', $booking) }}" class="mt-2 inline-flex text-sm font-bold text-orange-700 hover:text-orange-900">{{ __('Message the customer') }} →</a>
                         <p class="mt-2 text-sm font-semibold">{{ $booking->request_mode === 'direct' ? __('Direct booking') : __('Request a quote') }} · {{ __(\Illuminate\Support\Str::headline($booking->status)) }}</p>
                         @if ($booking->requested_for)
                             <p class="mt-1 text-sm text-slate-600">{{ __('Preferred date') }}: {{ $booking->requested_for->format('Y-m-d') }}</p>

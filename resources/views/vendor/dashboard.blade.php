@@ -56,6 +56,7 @@
                 </div>
 
                 <div class="mt-5 flex flex-wrap gap-3">
+                    <a href="{{ route('vendor.notifications.index') }}" class="sombra-btn-secondary rounded-xl">{{ __('Notifications') }} @if (auth()->user()->unreadNotifications()->count()) ({{ auth()->user()->unreadNotifications()->count() }}) @endif</a>
                     <a href="{{ route('vendor.stores.index') }}" class="sombra-btn-secondary rounded-xl">{{ __('Manage stores') }}</a>
                     <a href="{{ route('vendor.products.index') }}" class="sombra-btn-secondary rounded-xl">{{ __('Manage products') }}</a>
                     <a href="{{ route('vendor.services.index') }}" class="sombra-btn-secondary rounded-xl">{{ __('Manage services') }}</a>

@@ -1,0 +1,20 @@
+{
+    "id": "/",
+    "name": "Somba Market",
+    "short_name": "Somba",
+    "description": "Discover products and services from local businesses in the DRC.",
+    "lang": "fr-CD",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#fff7ed",
+    "theme_color": "#f97316",
+    "icons": [
+        {
+            "src": "/icons/somba-market.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}

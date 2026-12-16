@@ -453,4 +453,11 @@ if (document.readyState === 'loading') {
     initializeScrollReveals();
 }
 
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' })
+            .catch((error) => console.error('Unable to register the Somba Market service worker.', error));
+    }, { once: true });
+}
+
 Alpine.start();

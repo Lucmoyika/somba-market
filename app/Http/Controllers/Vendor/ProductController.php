@@ -112,19 +112,29 @@ class ProductController extends Controller
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('is_active', true)],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'brand' => ['nullable', 'string', 'max:120'],
             'sku' => ['nullable', 'string', 'max:255', Rule::unique('products', 'sku')
                 ->where('store_id', $storeId)
                 ->ignore($product?->id)],
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
             'image_url' => ['nullable', 'url', 'max:2048'],
+            'gallery_images' => ['nullable', 'array', 'max:4'],
+            'gallery_images.*' => ['nullable', 'url', 'max:2048'],
         ];
 
         if ($product === null) {
             $rules['store_id'] = ['required', 'integer', Rule::exists('stores', 'id')];
         }
 
-        return $request->validate($rules);
+        $validated = $request->validate($rules);
+        $galleryImages = array_values(array_filter(
+            $validated['gallery_images'] ?? [],
+            fn ($url) => is_string($url) && $url !== '',
+        ));
+        $validated['gallery_images'] = $galleryImages === [] ? null : $galleryImages;
+
+        return $validated;
     }
 
     private function ownedStores(Request $request)

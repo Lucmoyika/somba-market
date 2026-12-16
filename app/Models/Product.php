@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Product extends Model
@@ -24,6 +25,7 @@ class Product extends Model
         'name',
         'slug',
         'description',
+        'brand',
         'sku',
         'price',
         'currency',
@@ -31,6 +33,7 @@ class Product extends Model
         'image_url',
         'is_demo',
         'is_featured',
+        'gallery_images',
         'status',
     ];
 
@@ -43,6 +46,7 @@ class Product extends Model
             'stock' => 'integer',
             'is_demo' => 'boolean',
             'is_featured' => 'boolean',
+            'gallery_images' => 'array',
             'status' => 'string',
         ];
     }
@@ -60,6 +64,11 @@ class Product extends Model
     public function favorites(): MorphMany
     {
         return $this->morphMany(Favorite::class, 'favoritable');
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
     }
 
     public function isActive(): bool

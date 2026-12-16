@@ -143,6 +143,65 @@ class CustomerServiceBookingTest extends TestCase
             ->assertSee('Pending');
     }
 
+    public function test_customer_and_vendor_can_exchange_private_service_booking_messages(): void
+    {
+        $booking = $this->customer->serviceBookings()->create([
+            'store_service_id' => $this->service->id,
+            'customer_name' => 'Aline Customer',
+            'customer_phone' => '+243 900 000 001',
+            'request_mode' => 'quote',
+            'notes' => 'Please confirm your availability.',
+            'status' => ServiceBooking::STATUS_PENDING,
+        ]);
+        $customerThread = route('customer.messages.service', $booking);
+        $vendorThread = route('vendor.messages.service', $booking);
+
+        $this->actingAs($this->customer)
+            ->withSession(['locale' => 'en'])
+            ->get($customerThread)
+            ->assertOk()
+            ->assertSee('Clothing alterations');
+
+        $this->post($customerThread, ['body' => 'Can you visit this week?'])
+            ->assertRedirect();
+
+        $vendorNotification = $this->vendorUser->notifications()->firstOrFail();
+        $this->assertSame(parse_url($vendorThread, PHP_URL_PATH), $vendorNotification->data['url']);
+
+        $this->actingAs($this->vendorUser)
+            ->withSession(['locale' => 'en'])
+            ->get($vendorThread)
+            ->assertOk()
+            ->assertSee('Can you visit this week?');
+
+        $this->assertNotNull($this->vendorUser->notifications()->firstOrFail()->read_at);
+
+        $this->post($vendorThread, ['body' => 'Yes, I am available on Friday.'])
+            ->assertRedirect();
+
+        $customerNotification = $this->customer->notifications()->firstOrFail();
+        $this->actingAs($this->customer)
+            ->withSession(['locale' => 'en'])
+            ->get(route('customer.notifications.index'))
+            ->assertOk();
+
+        $this->post(route('customer.notifications.read', $customerNotification))
+            ->assertRedirect($customerThread);
+        $this->assertNotNull($customerNotification->fresh()->read_at);
+
+        $this->get($customerThread)
+            ->assertOk()
+            ->assertSee('Yes, I am available on Friday.');
+
+        $otherCustomer = User::factory()->create();
+        $otherCustomer->assignRole('customer');
+        $this->actingAs($otherCustomer)
+            ->get($customerThread)
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('marketplace_messages', 2);
+    }
+
     public function test_homepage_displays_local_services_for_customers_to_discover(): void
     {
         $this->withSession(['locale' => 'en'])

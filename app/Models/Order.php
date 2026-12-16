@@ -15,6 +15,8 @@ class Order extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    public const STATUS_COMPLETED = 'completed';
+
     protected $fillable = [
         'order_number',
         'user_id',
@@ -59,6 +61,11 @@ class Order extends Model
     }
 
     public function canBeCancelledByCustomer(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function canBeConfirmedByCustomer(): bool
     {
         return $this->status === self::STATUS_PENDING;
     }

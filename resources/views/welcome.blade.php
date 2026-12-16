@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="description" content="{{ __('Discover Somba Market, an online marketplace for products and local shops.') }}">
         <meta name="theme-color" content="#f97316">
+        @include('components.pwa-head')
         <title>{{ config('app.name', 'Somba Market') }} — {{ __('The market close to you.') }}</title>
         <link rel="preconnect" href="https://images.unsplash.com">
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -167,6 +168,43 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </section>
+
+            <section id="stories-locales" class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8" data-reveal>
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="sombra-section-title">{{ __('Stories from your neighborhood') }}</p>
+                        <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{{ __('Kinshasa, closer to your everyday life') }}</h2>
+                        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{{ __('Local highlights help you explore published shops and services. Availability depends on each seller.') }}</p>
+                    </div>
+                    <span class="rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-800">{{ __('Local pilot') }} · {{ __('Mont-Ngafula') }} / {{ __('Ngaliema') }}</span>
+                </div>
+
+                <div class="mt-6 grid gap-4 md:grid-cols-3">
+                    <article class="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-600 to-rose-700 p-6 text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-xl" data-reveal>
+                        <span class="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/80 bg-white/15 text-sm font-black ring-4 ring-white/20" aria-hidden="true">MN</span>
+                        <p class="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-orange-100">{{ __('Mont-Ngafula') }}</p>
+                        <h3 class="mt-2 text-xl font-extrabold">{{ __('Start close to home') }}</h3>
+                        <p class="mt-2 text-sm leading-6 text-white/85">{{ __('Browse the products and services that local businesses have published, and check each listing for current details.') }}</p>
+                        <a href="#boutique" class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-white underline decoration-white/50 underline-offset-4 transition group-hover:decoration-white">{{ __('Explore the shop') }} <span aria-hidden="true">→</span></a>
+                    </article>
+
+                    <article class="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-700 to-indigo-800 p-6 text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-xl" data-reveal>
+                        <span class="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/80 bg-white/15 text-sm font-black ring-4 ring-white/20" aria-hidden="true">P</span>
+                        <p class="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-sky-100">{{ __('Pompage · Ngaliema') }}</p>
+                        <h3 class="mt-2 text-xl font-extrabold">{{ __('Find what you need nearby') }}</h3>
+                        <p class="mt-2 text-sm leading-6 text-white/85">{{ __('Use search and optional location detection to find listings around your area. Your precise location is not shown publicly.') }}</p>
+                        <a href="#services-locaux" class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-white underline decoration-white/50 underline-offset-4 transition group-hover:decoration-white">{{ __('Browse local services') }} <span aria-hidden="true">→</span></a>
+                    </article>
+
+                    <article class="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 to-teal-800 p-6 text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-xl" data-reveal>
+                        <span class="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/80 bg-white/15 text-sm font-black ring-4 ring-white/20" aria-hidden="true">K</span>
+                        <p class="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-100">{{ __('Kinshasa') }}</p>
+                        <h3 class="mt-2 text-xl font-extrabold">{{ __('A marketplace growing with the city') }}</h3>
+                        <p class="mt-2 text-sm leading-6 text-white/85">{{ __('Compare published products from participating shops. Prices, stock, and delivery arrangements are confirmed with each seller.') }}</p>
+                        <a href="{{ route('home') }}#boutiques" class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-white underline decoration-white/50 underline-offset-4 transition group-hover:decoration-white">{{ __('Discover local stores') }} <span aria-hidden="true">→</span></a>
+                    </article>
                 </div>
             </section>
 

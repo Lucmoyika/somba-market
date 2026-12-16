@@ -384,6 +384,252 @@ class OrderCheckoutTest extends TestCase
         $this->assertSame('100.00', $order->total);
     }
 
+    public function test_a_customer_can_manage_saved_delivery_addresses_and_keep_one_default(): void
+    {
+        $this->actingAs($this->customer)
+            ->withSession(['locale' => 'en'])
+            ->get(route('customer.addresses.index'))
+            ->assertOk()
+            ->assertSee('Add a delivery address');
+
+        $this->actingAs($this->customer)
+            ->post(route('customer.addresses.store'), [
+                'label' => 'Home',
+                'recipient_name' => 'Aline Customer',
+                'phone' => '+243 900 000 001',
+                'address' => 'Avenue de la Paix 12',
+                'city' => 'Goma',
+                'province' => 'North Kivu',
+                'is_default' => '1',
+            ])
+            ->assertRedirect(route('customer.addresses.index'));
+
+        $firstAddress = $this->customer->addresses()->firstOrFail();
+
+        $this->actingAs($this->customer)
+            ->post(route('customer.addresses.store'), [
+                'label' => 'Work',
+                'recipient_name' => 'Aline Customer',
+                'phone' => '+243 900 000 002',
+                'address' => 'Boulevard du Lac 5',
+                'city' => 'Goma',
+                'province' => 'North Kivu',
+                'is_default' => '1',
+            ])
+            ->assertRedirect(route('customer.addresses.index'));
+
+        $secondAddress = $this->customer->addresses()->where('label', 'Work')->firstOrFail();
+        $this->assertFalse($firstAddress->fresh()->is_default);
+        $this->assertTrue($secondAddress->is_default);
+
+        $this->actingAs($this->customer)
+            ->put(route('customer.addresses.update', $secondAddress), [
+                'label' => 'Office',
+                'recipient_name' => 'Aline Customer',
+                'phone' => '+243 900 000 002',
+                'address' => 'Boulevard du Lac 5',
+                'city' => 'Goma',
+                'province' => 'North Kivu',
+                'is_default' => '1',
+            ])
+            ->assertRedirect(route('customer.addresses.index'));
+        $this->assertSame('Office', $secondAddress->fresh()->label);
+
+        $this->actingAs($this->customer)
+            ->patch(route('customer.addresses.default', $firstAddress))
+            ->assertRedirect(route('customer.addresses.index'));
+        $this->assertTrue($firstAddress->fresh()->is_default);
+        $this->assertFalse($secondAddress->fresh()->is_default);
+
+        $this->actingAs($this->customer)
+            ->delete(route('customer.addresses.destroy', $firstAddress))
+            ->assertRedirect(route('customer.addresses.index'));
+        $this->assertTrue($secondAddress->fresh()->is_default);
+    }
+
+    public function test_checkout_uses_the_customers_saved_address_instead_of_tampered_form_details(): void
+    {
+        $address = $this->customer->addresses()->create([
+            'label' => 'Home',
+            'recipient_name' => 'Aline Customer',
+            'phone' => '+243 900 000 001',
+            'address' => 'Avenue de la Paix 12',
+            'city' => 'Goma',
+            'province' => 'North Kivu',
+            'instructions' => 'Blue gate',
+            'is_default' => true,
+        ]);
+
+        $this->actingAs($this->customer)
+            ->withSession(['locale' => 'en', 'cart' => [$this->firstProduct->id => 1]])
+            ->get(route('customer.checkout.create'))
+            ->assertOk()
+            ->assertSee('Use a saved address')
+            ->assertSee('Avenue de la Paix 12')
+            ->assertSee('selected', false);
+
+        $this->actingAs($this->customer)
+            ->withSession(['cart' => [$this->firstProduct->id => 1]])
+            ->post(route('customer.checkout.store'), [
+                'address_id' => $address->id,
+                'customer_name' => 'Tampered name',
+                'customer_phone' => '+243 999 999 999',
+                'delivery_method' => 'delivery',
+                'delivery_address' => 'Tampered address',
+            ])
+            ->assertRedirect(route('customer.orders.index'));
+
+        $order = Order::query()->firstOrFail();
+        $this->assertSame('Aline Customer', $order->customer_name);
+        $this->assertSame('+243 900 000 001', $order->customer_phone);
+        $this->assertSame('Avenue de la Paix 12, Goma, North Kivu, Blue gate', $order->delivery_address);
+    }
+
+    public function test_a_customer_cannot_use_another_customers_saved_address(): void
+    {
+        $otherCustomer = User::factory()->create();
+        $otherCustomer->assignRole('customer');
+        $address = $otherCustomer->addresses()->create([
+            'label' => 'Private',
+            'recipient_name' => 'Other Customer',
+            'phone' => '+243 900 000 009',
+            'address' => 'Private address',
+        ]);
+
+        $this->actingAs($this->customer)
+            ->get(route('customer.addresses.index'))
+            ->assertOk()
+            ->assertDontSee('Private address');
+
+        $this->actingAs($this->customer)
+            ->put(route('customer.addresses.update', $address), [
+                'label' => 'Stolen',
+                'recipient_name' => 'Aline Customer',
+                'phone' => '+243 900 000 001',
+                'address' => 'My address',
+            ])
+            ->assertNotFound();
+
+        $this->from(route('customer.checkout.create'))
+            ->actingAs($this->customer)
+            ->withSession(['cart' => [$this->firstProduct->id => 1]])
+            ->post(route('customer.checkout.store'), [
+                'address_id' => $address->id,
+                'customer_name' => 'Aline Customer',
+                'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'delivery',
+                'delivery_address' => 'Goma',
+            ])
+            ->assertRedirect(route('customer.checkout.create'))
+            ->assertSessionHasErrors('address_id');
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_only_a_customer_who_confirms_receipt_can_publish_a_product_review(): void
+    {
+        $this->actingAs($this->customer)
+            ->withSession(['cart' => [$this->firstProduct->id => 1]])
+            ->post(route('customer.checkout.store'), [
+                'customer_name' => 'Aline Customer',
+                'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'delivery',
+                'delivery_address' => 'Mont-Ngafula',
+            ])
+            ->assertRedirect(route('customer.orders.index'));
+
+        $order = Order::query()->firstOrFail();
+        $reviewUrl = route('customer.orders.products.reviews.store', [$order, $this->firstProduct]);
+
+        $this->actingAs($this->customer)
+            ->post($reviewUrl, ['rating' => 5, 'body' => 'Excellent quality'])
+            ->assertNotFound();
+
+        $this->actingAs($this->customer)
+            ->post(route('customer.orders.received', $order))
+            ->assertRedirect(route('customer.orders.show', $order));
+
+        $this->actingAs($this->customer)
+            ->post($reviewUrl, ['rating' => 5, 'body' => 'Excellent quality'])
+            ->assertRedirect(route('customer.orders.show', $order));
+
+        $this->actingAs($this->customer)
+            ->post($reviewUrl, ['rating' => 4, 'body' => 'Still a good product'])
+            ->assertRedirect(route('customer.orders.show', $order));
+
+        $this->assertDatabaseCount('product_reviews', 1);
+        $this->assertDatabaseHas('product_reviews', [
+            'user_id' => $this->customer->id,
+            'order_id' => $order->id,
+            'product_id' => $this->firstProduct->id,
+            'rating' => 4,
+            'body' => 'Still a good product',
+        ]);
+
+        $this->withSession(['locale' => 'en'])
+            ->get(route('products.show', $this->firstProduct->slug))
+            ->assertOk()
+            ->assertSee('Verified customer reviews')
+            ->assertSee('Still a good product')
+            ->assertSee('Verified purchase');
+    }
+
+    public function test_customer_and_store_vendor_can_exchange_private_order_messages_and_notifications(): void
+    {
+        $this->actingAs($this->customer)
+            ->withSession(['cart' => [$this->firstProduct->id => 1]])
+            ->post(route('customer.checkout.store'), [
+                'customer_name' => 'Aline Customer',
+                'customer_phone' => '+243 900 000 001',
+                'delivery_method' => 'delivery',
+                'delivery_address' => 'Mont-Ngafula',
+            ])
+            ->assertRedirect(route('customer.orders.index'));
+
+        $order = Order::query()->firstOrFail();
+        $vendorUser = $this->firstProduct->store->vendor->user;
+        $vendorUser->assignRole('vendor');
+        $customerThread = route('customer.messages.order', $order);
+        $vendorThread = route('vendor.messages.order', $order);
+
+        $this->actingAs($this->customer)
+            ->withSession(['locale' => 'en'])
+            ->get($customerThread)
+            ->assertOk()
+            ->assertSee('Conversation with First store');
+
+        $this->post($customerThread, ['body' => 'Please confirm your delivery hours.'])
+            ->assertRedirect();
+
+        $notification = $vendorUser->notifications()->firstOrFail();
+        $this->assertSame(parse_url($vendorThread, PHP_URL_PATH), $notification->data['url']);
+        $this->assertSame('order:'.$order->id, $notification->data['thread_key']);
+
+        $this->actingAs($vendorUser)
+            ->withSession(['locale' => 'en'])
+            ->get($vendorThread)
+            ->assertOk()
+            ->assertSee('Please confirm your delivery hours.');
+
+        $this->assertNotNull($vendorUser->notifications()->firstOrFail()->read_at);
+        $this->assertNotNull(DB::table('marketplace_messages')->value('read_at'));
+
+        $this->post($vendorThread, ['body' => 'We will contact you shortly.'])
+            ->assertRedirect();
+
+        $this->actingAs($this->customer)
+            ->withSession(['locale' => 'en'])
+            ->get($customerThread)
+            ->assertOk()
+            ->assertSee('We will contact you shortly.');
+
+        $this->assertDatabaseCount('marketplace_messages', 2);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $this->customer->id,
+            'notifiable_type' => User::class,
+        ]);
+    }
+
     public function test_checkout_rejects_insufficient_stock_without_creating_partial_orders(): void
     {
         $this->from(route('customer.checkout.create'))

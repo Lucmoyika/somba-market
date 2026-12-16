@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="description" content="{{ __('Discover :name on Somba Market.', ['name' => $product->name]) }}">
         <meta name="theme-color" content="#f97316">
+        @include('components.pwa-head')
         <title>{{ $product->name }} — {{ config('app.name', 'Somba Market') }}</title>
         <link rel="preconnect" href="https://images.unsplash.com">
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -26,15 +27,22 @@
                 {{ __('Back to the shop') }}
             </a>
             <div class="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:grid-cols-2">
-                <div class="min-h-72 bg-slate-100 md:min-h-[520px]">
-                    @if ($product->image_url)
-                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="h-full min-h-72 w-full object-cover md:min-h-[520px]">
+                <div class="bg-slate-100 p-4 sm:p-6">
+                    @if ($images->isNotEmpty())
+                        <div class="grid gap-3">
+                            @foreach ($images as $image)
+                                <img src="{{ $image }}" alt="{{ $product->name }} — {{ __('Image :number', ['number' => $loop->iteration]) }}" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif decoding="async" class="{{ $loop->first ? 'h-72 md:h-[420px]' : 'h-32' }} w-full rounded-2xl object-cover">
+                            @endforeach
+                        </div>
                     @else
-                        <div class="flex h-full min-h-72 items-center justify-center text-sm text-slate-500 md:min-h-[520px]">{{ __('Image unavailable') }}</div>
+                        <div class="flex h-72 items-center justify-center rounded-2xl bg-white text-sm text-slate-500 md:h-[520px]">{{ __('Image unavailable') }}</div>
                     @endif
                 </div>
                 <div class="flex flex-col justify-center p-6 sm:p-10">
                     <p class="text-sm font-bold uppercase tracking-wider text-orange-600">{{ $product->category->name }}</p>
+                    @if ($product->brand)
+                        <p class="mt-2 text-sm font-semibold text-slate-500">{{ __('Brand') }}: {{ $product->brand }}</p>
+                    @endif
                     <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{{ $product->name }}</h1>
                     <p class="mt-4 text-3xl font-extrabold text-slate-950">
                         {{ number_format((float) $product->price, 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',') }}
@@ -87,6 +95,42 @@
                     @endif
                 </div>
             </div>
+
+            <section class="mt-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-950">{{ __('Verified customer reviews') }}</h2>
+                        <p class="mt-1 text-sm text-slate-600">
+                            @if ($product->reviews_count > 0)
+                                {{ number_format((float) $product->reviews_avg_rating, 1) }} / 5 · {{ trans_choice(':count review|:count reviews', $product->reviews_count, ['count' => $product->reviews_count]) }}
+                            @else
+                                {{ __('No verified reviews yet.') }}
+                            @endif
+                        </p>
+                    </div>
+                    <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">{{ __('Only customers who confirm receipt can review.') }}</span>
+                </div>
+
+                @if ($reviews->isNotEmpty())
+                    <ul class="mt-5 divide-y divide-slate-100">
+                        @foreach ($reviews as $review)
+                            <li class="py-4 first:pt-0 last:pb-0">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <p class="font-bold text-slate-900">{{ $review->rating }} / 5</p>
+                                    <time datetime="{{ $review->created_at->toAtomString() }}" class="text-xs text-slate-500">{{ $review->created_at->format('Y-m-d') }}</time>
+                                </div>
+                                @if ($review->body)
+                                    <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $review->body }}</p>
+                                @endif
+                                <p class="mt-2 text-xs font-semibold text-emerald-700">{{ __('Verified purchase') }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @if ($reviews->hasPages())
+                        <div class="mt-5">{{ $reviews->links() }}</div>
+                    @endif
+                @endif
+            </section>
         </main>
     </body>
 </html>

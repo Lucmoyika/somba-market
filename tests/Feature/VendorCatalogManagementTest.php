@@ -168,6 +168,46 @@ class VendorCatalogManagementTest extends TestCase
         ])->assertNotFound();
     }
 
+    public function test_vendor_can_add_a_product_brand_and_gallery_for_the_public_detail_page(): void
+    {
+        [$user, $vendor] = $this->makeVendor();
+        $store = $vendor->stores()->create([
+            'name' => 'Boutique test détails',
+            'slug' => 'boutique-test-details',
+            'status' => Store::STATUS_ACTIVE,
+        ]);
+        $category = $this->makeCategory();
+
+        $this->actingAs($user)
+            ->post(route('vendor.products.store'), [
+                'store_id' => $store->id,
+                'category_id' => $category->id,
+                'name' => 'Café local',
+                'brand' => 'Kivu Origins',
+                'price' => 3200,
+                'stock' => 8,
+                'image_url' => 'https://images.example.test/cafe-main.jpg',
+                'gallery_images' => [
+                    'https://images.example.test/cafe-side.jpg',
+                    '',
+                ],
+            ])
+            ->assertRedirect(route('vendor.products.index'));
+
+        $product = Product::query()->where('name', 'Café local')->firstOrFail();
+        $this->assertSame('Kivu Origins', $product->brand);
+        $this->assertSame(['https://images.example.test/cafe-side.jpg'], $product->gallery_images);
+
+        $product->update(['status' => Product::STATUS_ACTIVE]);
+
+        $this->withSession(['locale' => 'en'])
+            ->get(route('products.show', $product->slug))
+            ->assertOk()
+            ->assertSee('Kivu Origins')
+            ->assertSee('https://images.example.test/cafe-main.jpg')
+            ->assertSee('https://images.example.test/cafe-side.jpg');
+    }
+
     public function test_vendor_without_stores_can_open_product_form_and_validation_is_localized(): void
     {
         [$user] = $this->makeVendor();

@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#f97316">
+        @include('components.pwa-head')
         <title>{{ __('My account') }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
@@ -51,6 +52,12 @@
             </a>
             <a href="{{ route('customer.favorites.index') }}" class="ml-2 mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-orange-200 hover:text-orange-700">
                 {{ __('My favorites') }} <span aria-hidden="true">→</span>
+            </a>
+            <a href="{{ route('customer.addresses.index') }}" class="ml-2 mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-orange-200 hover:text-orange-700">
+                {{ __('Delivery addresses') }} <span aria-hidden="true">→</span>
+            </a>
+            <a href="{{ route('customer.notifications.index') }}" class="ml-2 mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-orange-200 hover:text-orange-700">
+                {{ __('Notifications') }} @if (auth()->user()->unreadNotifications()->count()) <span class="rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-800">{{ auth()->user()->unreadNotifications()->count() }}</span> @endif
             </a>
 
             <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-orange-200 bg-orange-50 p-5 dark:border-orange-900/60 dark:bg-orange-950/30">

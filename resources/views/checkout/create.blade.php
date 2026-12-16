@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#f97316">
+        @include('components.pwa-head')
         <title>{{ __('Delivery details') }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
@@ -29,7 +30,36 @@
                 <form method="POST" action="{{ route('customer.checkout.store') }}" class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
                     @csrf
                     <h2 class="text-xl font-bold text-slate-950">{{ __('Where should we deliver?') }}</h2>
-                    <div class="mt-5 space-y-4" x-data="{ delivery: @js(old('delivery_method', 'delivery') === 'delivery') }" x-on:change="if ($event.target.name === 'delivery_method') delivery = $event.target.value === 'delivery'">
+                    @php
+                        $selectedAddress = $addresses->firstWhere('id', old('address_id')) ?? $addresses->firstWhere('is_default');
+                    @endphp
+                    <div
+                        class="mt-5 space-y-4"
+                        x-data="{
+                            delivery: @js(old('delivery_method', 'delivery') === 'delivery'),
+                            addresses: @js($addresses->map(fn ($address) => [
+                                'id' => $address->id,
+                                'recipient_name' => $address->recipient_name,
+                                'phone' => $address->phone,
+                                'address' => $address->formattedAddress(),
+                            ])->values()),
+                            applyAddress(id) {
+                                const address = this.addresses.find(item => String(item.id) === String(id));
+                                if (!address) return;
+                                document.getElementById('customer_name').value = address.recipient_name;
+                                document.getElementById('customer_phone').value = address.phone;
+                                document.getElementById('delivery_address').value = address.address;
+                            }
+                        }"
+                        x-on:change="
+                            if ($event.target.name === 'delivery_method') delivery = $event.target.value === 'delivery';
+                            if ($event.target.name === 'address_id') applyAddress($event.target.value);
+                        "
+                        x-on:input="
+                            const savedAddressSelect = document.getElementById('address_id');
+                            if (savedAddressSelect && ['customer_name', 'customer_phone', 'delivery_address'].includes($event.target.id)) savedAddressSelect.value = '';
+                        "
+                    >
                         <fieldset>
                             <legend class="mb-2 block text-sm font-semibold text-slate-700">{{ __('How would you like to receive your order?') }}</legend>
                             <div class="grid gap-3 sm:grid-cols-2">
@@ -44,19 +74,33 @@
                             </div>
                             @error('delivery_method')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                         </fieldset>
+                        @if ($addresses->isNotEmpty())
+                            <div>
+                                <label for="address_id" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Use a saved address') }}</label>
+                                <select id="address_id" name="address_id" class="sombra-input w-full rounded-xl">
+                                    <option value="">{{ __('Enter a new address') }}</option>
+                                    @foreach ($addresses as $address)
+                                        <option value="{{ $address->id }}" @selected((string) old('address_id', $selectedAddress?->id) === (string) $address->id)>
+                                            {{ $address->label }} — {{ $address->address }}{{ $address->city ? ', '.$address->city : '' }}{{ $address->is_default ? ' ('.__('Default').')' : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <a href="{{ route('customer.addresses.index') }}" class="mt-2 inline-flex text-sm font-bold text-orange-700 hover:text-orange-900">{{ __('Manage saved addresses') }}</a>
+                            </div>
+                        @endif
                         <div>
                             <label for="customer_name" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Recipient name') }}</label>
-                            <input id="customer_name" name="customer_name" type="text" value="{{ old('customer_name', auth()->user()->name) }}" autocomplete="name" required maxlength="255" class="sombra-input w-full rounded-xl">
+                            <input id="customer_name" name="customer_name" type="text" value="{{ old('customer_name', $selectedAddress?->recipient_name ?? auth()->user()->name) }}" autocomplete="name" required maxlength="255" class="sombra-input w-full rounded-xl">
                             @error('customer_name')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="customer_phone" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Phone number') }}</label>
-                            <input id="customer_phone" name="customer_phone" type="tel" value="{{ old('customer_phone') }}" autocomplete="tel" required maxlength="40" class="sombra-input w-full rounded-xl">
+                            <input id="customer_phone" name="customer_phone" type="tel" value="{{ old('customer_phone', $selectedAddress?->phone) }}" autocomplete="tel" required maxlength="40" class="sombra-input w-full rounded-xl">
                             @error('customer_phone')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="delivery_address" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Delivery address') }}</label>
-                            <textarea id="delivery_address" name="delivery_address" rows="4" autocomplete="street-address" x-bind:required="delivery" x-bind:disabled="!delivery" maxlength="2000" class="sombra-input w-full rounded-xl disabled:bg-slate-100">{{ old('delivery_address') }}</textarea>
+                            <textarea id="delivery_address" name="delivery_address" rows="4" autocomplete="street-address" x-bind:required="delivery" x-bind:disabled="!delivery" maxlength="2000" class="sombra-input w-full rounded-xl disabled:bg-slate-100">{{ old('delivery_address', $selectedAddress?->formattedAddress()) }}</textarea>
                             @error('delivery_address')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                         </div>
                     </div>

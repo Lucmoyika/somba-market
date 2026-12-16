@@ -72,6 +72,7 @@ class CatalogController extends Controller
                     $searchQuery
                         ->where('products.name', 'like', $term)
                         ->orWhere('products.description', 'like', $term)
+                        ->orWhere('products.brand', 'like', $term)
                         ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', $term))
                         ->orWhereHas('store', fn ($storeQuery) => $storeQuery
                             ->where('name', 'like', $term)
@@ -608,8 +609,15 @@ class CatalogController extends Controller
         $product = Product::query()
             ->where('slug', $slug)
             ->availableForPurchase()
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
             ->with(['category:id,name', 'store:id,name,slug,description,city,province,address,phone,latitude,longitude'])
             ->firstOrFail();
+        $images = collect([$product->image_url])
+            ->merge($product->gallery_images ?? [])
+            ->filter(fn ($image) => is_string($image) && $image !== '')
+            ->unique()
+            ->values();
 
         $isFavorite = $request->user()?->hasRole('customer')
             ? $request->user()->favorites()
@@ -617,7 +625,11 @@ class CatalogController extends Controller
                 ->where('favoritable_id', $product->id)
                 ->exists()
             : false;
+        $reviews = $product->reviews()
+            ->latest()
+            ->paginate(5)
+            ->withQueryString();
 
-        return view('products.show', compact('isFavorite', 'product'));
+        return view('products.show', compact('images', 'isFavorite', 'product', 'reviews'));
     }
 }

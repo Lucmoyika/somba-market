@@ -1,10 +1,16 @@
 @php($cartCount = array_sum(array_map('intval', session('cart', []))))
+@php($unreadNotificationCount = auth()->user()?->unreadNotifications()->count() ?? 0)
 <div
     x-data="publicTheme"
     x-on:keydown.escape.window="openMenu = null; mobileOpen = false; closeAuth()"
     x-on:somba-auth.window="openAuth($event.detail)"
     x-effect="document.body.classList.toggle('overflow-hidden', authModalOpen)"
 >
+@if (app()->environment(['local', 'testing']))
+    <p role="status" class="bg-amber-100 px-4 py-2 text-center text-xs font-semibold text-amber-950">
+        {{ __('Local test environment: shop names, contacts, prices, and stock are sample data.') }}
+    </p>
+@endif
 <header
     x-on:mouseleave="openMenu = null"
     class="public-header sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm shadow-slate-900/5 backdrop-blur"
@@ -63,6 +69,7 @@
                                 @elseif (auth()->user()->hasRole('customer'))
                                     <a href="{{ route('customer.dashboard') }}" class="mt-3 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('My account') }}<span class="ml-auto">→</span></a>
                                     <a href="{{ route('customer.orders.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('My orders') }}<span class="ml-auto">→</span></a>
+                                    <a href="{{ route('customer.notifications.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('Notifications') }} @if ($unreadNotificationCount)<span class="ml-auto rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationCount }}</span>@endif</a>
                                     @if (auth()->user()->hasRole('vendor'))
                                         <a href="{{ route('vendor.dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white hover:text-orange-700">{{ __('Seller center') }}<span class="ml-auto">→</span></a>
                                     @else
@@ -133,6 +140,7 @@
                             @elseif (auth()->user()->hasRole('customer'))
                                 <a href="{{ route('customer.dashboard') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('My account') }}</a>
                                 <a href="{{ route('customer.orders.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('My orders') }}</a>
+                                <a href="{{ route('customer.notifications.index') }}" class="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('Notifications') }} @if ($unreadNotificationCount)<span class="rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationCount }}</span>@endif</a>
                                 @if (auth()->user()->hasRole('vendor'))
                                     <a href="{{ route('vendor.dashboard') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('Seller center') }}</a>
                                 @else
@@ -244,6 +252,7 @@
                     @elseif (auth()->user()->hasRole('customer'))
                         <a href="{{ route('customer.dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My account') }}</a>
                         <a href="{{ route('customer.orders.index') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My orders') }}</a>
+                        <a href="{{ route('customer.notifications.index') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Notifications') }} @if ($unreadNotificationCount) ({{ $unreadNotificationCount }}) @endif</a>
                         @if (auth()->user()->hasRole('vendor'))
                             <a href="{{ route('vendor.dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Seller center') }}</a>
                         @else
@@ -254,6 +263,9 @@
                         @endif
                     @else
                         <a href="{{ route('dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My account') }}</a>
+                        @if (auth()->user()->hasRole('vendor'))
+                            <a href="{{ route('vendor.notifications.index') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Notifications') }} @if ($unreadNotificationCount) ({{ $unreadNotificationCount }}) @endif</a>
+                        @endif
                     @endif
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

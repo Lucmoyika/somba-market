@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Orders\PlaceStoreOrders;
+use App\Models\CustomerAddress;
 use App\Services\CartService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
 {
@@ -22,12 +24,18 @@ class CheckoutController extends Controller
 
         return view('checkout.create', [
             'groups' => $items->groupBy(fn (array $item) => $item['product']->store_id),
+            'addresses' => $request->user()->addresses()->orderByDesc('is_default')->orderBy('label')->get(),
         ]);
     }
 
     public function store(Request $request, CartService $cartService, PlaceStoreOrders $placeStoreOrders): RedirectResponse
     {
         $customerDetails = $request->validate([
+            'address_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('customer_addresses', 'id')->where('user_id', $request->user()->id),
+            ],
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_phone' => ['required', 'string', 'max:40'],
             'delivery_method' => ['required', 'in:delivery,pickup'],
@@ -39,6 +47,16 @@ class CheckoutController extends Controller
             'delivery_address.required_if' => __('Enter the delivery address.'),
         ]);
         $customerDetails['delivery_address'] ??= '';
+
+        if ($request->filled('address_id')) {
+            $address = $request->user()->addresses()->findOrFail($customerDetails['address_id']);
+
+            if ($customerDetails['delivery_method'] === 'delivery') {
+                $customerDetails['customer_name'] = $address->recipient_name;
+                $customerDetails['customer_phone'] = $address->phone;
+                $customerDetails['delivery_address'] = $address->formattedAddress();
+            }
+        }
 
         $cart = $request->session()->get('cart', []);
         $orders = $placeStoreOrders->execute(

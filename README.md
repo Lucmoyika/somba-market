@@ -27,6 +27,18 @@ The super-admin workspace also allows managing application roles, assigning thei
 
 The first customer checkout uses real, published products and a session-backed cart. Checkout requires a customer account and creates one order per store, preserving the product names and prices at purchase time. Stock is reserved when the order is placed and restored if the customer cancels while it is still pending. Delivery name, phone, and address are recorded on each store order. This initial flow does not collect online payment, delivery fees, or platform commission; the seller follows up about payment and delivery. A single store order cannot mix currencies.
 
+Customers can save and manage multiple delivery addresses from their account. Checkout can use an address owned by the signed-in customer; its recipient and delivery details are loaded from the saved record rather than trusting edited form values.
+
+After confirming receipt, a customer can leave or update a verified-purchase review. Customers and the responsible vendor can also exchange private messages tied to an order or service request. New messages create in-app notifications; real-time, email, and push delivery are not configured.
+
+The public client pages are installable as a lightweight PWA. Offline fallback is limited to a clear connection-status page and versioned static assets; account, cart, checkout, and merchant data are never cached. Kinshasa neighborhood highlights are editorial copy, not customer testimonials or claims of verified local inventory.
+
+## Local customer test data
+
+On a local environment, `php artisan db:seed` creates four test stores, 16 orderable sample products (four each for food, fashion, pharmacy, and hardware), two sample services, and a customer test account. The seeder is guarded to run only in `local` and `testing`; these names, contact details, prices, and stock values are fictional test data, not verified merchant listings. The public navigation shows a notice in local and testing environments so this data is not mistaken for live inventory.
+
+Production merchant listings must be entered from verified business information. The project brief describes required features but does not include merchant contacts, product prices, stock counts, or delivery rates. No online payment provider is active; a real payment integration requires provider credentials and an approved checkout flow.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

@@ -585,6 +585,8 @@ class CatalogTest extends TestCase
         $otherVendorUser->assignRole('vendor');
         Vendor::factory()->create([
             'user_id' => $otherVendorUser->id,
+            'name' => 'Ownership Boundary Test Vendor',
+            'slug' => 'ownership-boundary-test-vendor',
             'status' => Vendor::STATUS_ACTIVE,
         ]);
 

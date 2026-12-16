@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#f97316">
+        @include('components.pwa-head')
         <title>{{ __('My service requests') }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
@@ -34,6 +35,7 @@
                                 @if ($booking->unit_price !== null)
                                     <p class="mt-2 font-bold text-slate-900">{{ __('Price at request time') }}: {{ number_format((float) $booking->unit_price, 2, ',', ' ') }} {{ $booking->currency }}</p>
                                 @endif
+                                <a href="{{ route('customer.messages.service', $booking) }}" class="mt-3 inline-flex text-sm font-bold text-orange-700 hover:text-orange-900">{{ __('Message the provider') }} →</a>
                                 @if ($booking->provider_amount !== null)
                                     <div class="mt-3 rounded-xl bg-emerald-50 p-4">
                                         <p class="font-bold text-emerald-900">{{ __('Provider quote') }}: {{ number_format((float) $booking->provider_amount, 2, ',', ' ') }} {{ $booking->provider_currency }}</p>

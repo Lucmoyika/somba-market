@@ -9,8 +9,12 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\Customer\AddressController as CustomerAddressController;
 use App\Http\Controllers\Customer\FavoriteController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
+use App\Http\Controllers\Customer\ProductReviewController;
+use App\Http\Controllers\MarketplaceConversationController;
+use App\Http\Controllers\MarketplaceNotificationController;
 use App\Http\Controllers\Customer\ServiceBookingController;
 use App\Http\Controllers\Customer\VendorApplicationController;
 use App\Http\Controllers\Delivery\DashboardController as DeliveryDashboardController;
@@ -188,10 +192,16 @@ Route::middleware([
         ->middleware('role:vendor')
         ->group(function () {
             Route::get('/dashboard', VendorDashboardController::class)->name('dashboard');
+            Route::get('/notifications', [MarketplaceNotificationController::class, 'index'])->name('notifications.index');
+            Route::post('/notifications/{notification}/read', [MarketplaceNotificationController::class, 'read'])->name('notifications.read');
+            Route::get('/orders/{order}/messages', [MarketplaceConversationController::class, 'order'])->name('messages.order');
+            Route::post('/orders/{order}/messages', [MarketplaceConversationController::class, 'sendOrder'])->name('messages.order.store');
             Route::resource('stores', VendorStoreController::class)->except('show');
             Route::resource('products', VendorProductController::class)->except('show');
             Route::resource('services', VendorServiceController::class)->except('show');
             Route::get('/service-requests', [VendorServiceBookingController::class, 'index'])->name('service-bookings.index');
+            Route::get('/service-requests/{booking}/messages', [MarketplaceConversationController::class, 'serviceBooking'])->name('messages.service');
+            Route::post('/service-requests/{booking}/messages', [MarketplaceConversationController::class, 'sendServiceBooking'])->name('messages.service.store');
             Route::patch('/service-requests/{booking}/respond', [VendorServiceBookingController::class, 'respond'])->name('service-bookings.respond');
         });
 
@@ -211,6 +221,13 @@ Route::middleware([
         ->middleware('role:customer')
         ->group(function () {
             Route::get('/dashboard', CustomerDashboardController::class)->name('dashboard');
+            Route::get('/notifications', [MarketplaceNotificationController::class, 'index'])->name('notifications.index');
+            Route::post('/notifications/{notification}/read', [MarketplaceNotificationController::class, 'read'])->name('notifications.read');
+            Route::get('/addresses', [CustomerAddressController::class, 'index'])->name('addresses.index');
+            Route::post('/addresses', [CustomerAddressController::class, 'store'])->name('addresses.store');
+            Route::put('/addresses/{address}', [CustomerAddressController::class, 'update'])->name('addresses.update');
+            Route::patch('/addresses/{address}/default', [CustomerAddressController::class, 'makeDefault'])->name('addresses.default');
+            Route::delete('/addresses/{address}', [CustomerAddressController::class, 'destroy'])->name('addresses.destroy');
             Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
             Route::post('/favorites/{type}/{slug}', [FavoriteController::class, 'store'])->name('favorites.store');
             Route::delete('/favorites/{type}/{slug}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
@@ -222,9 +239,17 @@ Route::middleware([
             Route::get('/orders/{order}', [CustomerOrderController::class, 'show'])
                 ->middleware('permission:orders.view')
                 ->name('orders.show');
+            Route::get('/orders/{order}/messages', [MarketplaceConversationController::class, 'order'])->name('messages.order');
+            Route::post('/orders/{order}/messages', [MarketplaceConversationController::class, 'sendOrder'])->name('messages.order.store');
             Route::post('/orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])
                 ->middleware('permission:orders.cancel')
                 ->name('orders.cancel');
+            Route::post('/orders/{order}/received', [CustomerOrderController::class, 'confirmReceipt'])
+                ->middleware('permission:orders.view')
+                ->name('orders.received');
+            Route::post('/orders/{order}/products/{product}/review', [ProductReviewController::class, 'store'])
+                ->middleware('permission:orders.view')
+                ->name('orders.products.reviews.store');
             Route::get('/checkout', [CheckoutController::class, 'create'])
                 ->middleware('permission:orders.create')
                 ->name('checkout.create');
@@ -232,6 +257,8 @@ Route::middleware([
                 ->middleware('permission:orders.create')
                 ->name('checkout.store');
             Route::get('/service-bookings', [ServiceBookingController::class, 'index'])->name('service-bookings.index');
+            Route::get('/service-bookings/{booking}/messages', [MarketplaceConversationController::class, 'serviceBooking'])->name('messages.service');
+            Route::post('/service-bookings/{booking}/messages', [MarketplaceConversationController::class, 'sendServiceBooking'])->name('messages.service.store');
             Route::post('/services/{service:slug}/bookings', [ServiceBookingController::class, 'store'])->name('services.bookings.store');
             Route::post('/service-bookings/{booking}/cancel', [ServiceBookingController::class, 'cancel'])->name('service-bookings.cancel');
             Route::post('/service-bookings/{booking}/accept-quote', [ServiceBookingController::class, 'acceptQuote'])->name('service-bookings.accept-quote');
