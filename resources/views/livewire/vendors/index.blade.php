@@ -40,7 +40,17 @@
                 <div class="inline-flex rounded-2xl sombra-surface-soft px-4 py-2 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">{{ __('Embedded form') }}</div>
         </div>
 
-        <form wire:submit="submit" class="grid gap-4 lg:grid-cols-2">
+        <form
+            class="grid gap-4 lg:grid-cols-2"
+            x-on:submit.prevent="$dispatch('somba-confirm-action', {
+                title: @js($editingId ? __('Update Vendor') : __('Save Vendor')),
+                message: @js(__('Saving these changes updates vendor access and store operations.')),
+                item: @js($name),
+                confirmLabel: @js($editingId ? __('Update Vendor') : __('Save Vendor')),
+                variant: 'neutral',
+                action: () => $wire.call('submit')
+            })"
+        >
             <div>
                 <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('User ID') }}</label>
                 <input type="number" wire:model="user_id" class="mt-1 block w-full sombra-input" />
@@ -53,14 +63,19 @@
                 <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('Slug') }}</label>
                 <input type="text" wire:model="slug" class="mt-1 block w-full sombra-input" />
             </div>
-            <div>
-                <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('Status') }}</label>
-                <select wire:model="formStatus" class="mt-1 block w-full sombra-input">
-                    <option value="pending">{{ __('Pending') }}</option>
-                    <option value="active">{{ __('Active') }}</option>
-                    <option value="suspended">{{ __('Suspended') }}</option>
-                </select>
-            </div>
+            @unless ($editingId)
+                <div>
+                    <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('Initial status') }}</label>
+                    <select wire:model="formStatus" class="mt-1 block w-full sombra-input">
+                        <option value="pending">{{ __('Pending') }}</option>
+                        <option value="active">{{ __('Active') }}</option>
+                    </select>
+                </div>
+            @else
+                <div class="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                    {{ __('Status changes must use the review actions below.') }}
+                </div>
+            @endunless
             <div>
                 <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('Email') }}</label>
                 <input type="email" wire:model="email" class="mt-1 block w-full sombra-input" />
@@ -97,6 +112,9 @@
                     <select wire:model.live="status" class="mt-1 block w-full sombra-input">
                         <option value="">{{ __('All') }}</option>
                         <option value="pending">{{ __('Pending') }}</option>
+                        <option value="under_review">{{ __('Under review') }}</option>
+                        <option value="needs_information">{{ __('Needs information') }}</option>
+                        <option value="rejected">{{ __('Rejected') }}</option>
                         <option value="active">{{ __('Active') }}</option>
                         <option value="suspended">{{ __('Suspended') }}</option>
                     </select>
@@ -112,7 +130,7 @@
                         <th class="px-4 py-4 font-semibold">{{ __('Email') }}</th>
                         <th class="px-4 py-4 font-semibold">{{ __('Phone') }}</th>
                         <th class="px-4 py-4 font-semibold">{{ __('Status') }}</th>
-                        <th class="px-4 py-4 font-semibold">{{ __('Actions') }}</th>
+                        <th class="px-4 py-4 font-semibold">{{ __('Review and actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 sombra-surface dark:bg-slate-950 dark:divide-slate-800">
@@ -122,16 +140,101 @@
                             <td class="px-4 py-4 text-slate-600 dark:text-slate-300">{{ $vendor->email }}</td>
                             <td class="px-4 py-4 text-slate-600 dark:text-slate-300">{{ $vendor->phone }}</td>
                             <td class="px-4 py-4">
-                                <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase text-slate-700 dark:bg-slate-900 dark:text-slate-300">{{ $vendor->status }}</span>
+                                <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase text-slate-700 dark:bg-slate-900 dark:text-slate-300">{{ __('Vendor status: :status', ['status' => $vendor->status]) }}</span>
                             </td>
                             <td class="px-4 py-4">
                                 <div class="flex flex-wrap gap-2">
+                                    <a href="{{ route('vendors.show', $vendor) }}" class="text-indigo-600 hover:text-indigo-700">{{ __('Review details') }}</a>
                                     <button type="button" wire:click="edit({{ $vendor->id }})" class="text-indigo-600 hover:text-indigo-700">{{ __('Edit') }}</button>
-                                    @if ($vendor->status !== 'active')
-                                        <button type="button" wire:click="activate({{ $vendor->id }})" class="text-emerald-600 hover:text-emerald-700">{{ __('Activate') }}</button>
+                                    @if (in_array($vendor->status, ['pending', 'rejected'], true))
+                                        <button
+                                            type="button"
+                                            x-on:click.prevent="$dispatch('somba-confirm-action', {
+                                                title: @js(__('Start vendor review')),
+                                                message: @js(__('Move this application into administrative review?')),
+                                                item: @js($vendor->name),
+                                                confirmLabel: @js(__('Start review')),
+                                                variant: 'neutral',
+                                                action: () => $wire.call('markUnderReview', {{ $vendor->id }})
+                                            })"
+                                            wire:loading.attr="disabled"
+                                            class="text-emerald-600 hover:text-emerald-700 disabled:opacity-50"
+                                        >{{ __('Start review') }}</button>
                                     @endif
-                                    @if ($vendor->status !== 'suspended')
-                                        <button type="button" wire:click="suspend({{ $vendor->id }})" class="text-amber-600 hover:text-amber-700">{{ __('Suspend') }}</button>
+                                    @if (in_array($vendor->status, ['pending', 'under_review', 'needs_information', 'rejected'], true))
+                                        <button
+                                            type="button"
+                                            x-on:click.prevent="$dispatch('somba-confirm-action', {
+                                                title: @js(__('Approve vendor')),
+                                                message: @js(__('Approving this application enables vendor access.')),
+                                                item: @js($vendor->name),
+                                                confirmLabel: @js(__('Approve')),
+                                                variant: 'neutral',
+                                                action: () => $wire.call('activate', {{ $vendor->id }})
+                                            })"
+                                            wire:loading.attr="disabled"
+                                            class="text-emerald-600 hover:text-emerald-700 disabled:opacity-50"
+                                        >{{ __('Approve') }}</button>
+                                        <button
+                                            type="button"
+                                            x-on:click.prevent="$dispatch('somba-confirm-action', {
+                                                title: @js(__('Request more information')),
+                                                message: @js(__('Send the entered observations to the applicant?')),
+                                                item: @js($vendor->name),
+                                                details: [{ label: @js(__('Reason')), value: @js($reviewReasons[$vendor->id] ?? '') }],
+                                                confirmLabel: @js(__('Request information')),
+                                                action: () => $wire.call('requestInformation', {{ $vendor->id }})
+                                            })"
+                                            wire:loading.attr="disabled"
+                                            class="text-amber-600 hover:text-amber-700 disabled:opacity-50"
+                                        >{{ __('Request information') }}</button>
+                                        <button
+                                            type="button"
+                                            x-on:click.prevent="$dispatch('somba-confirm-action', {
+                                                title: @js(__('Reject vendor application')),
+                                                message: @js(__('Reject this application with the stated reason?')),
+                                                item: @js($vendor->name),
+                                                details: [{ label: @js(__('Reason')), value: @js($reviewReasons[$vendor->id] ?? '') }],
+                                                confirmLabel: @js(__('Reject')),
+                                                action: () => $wire.call('reject', {{ $vendor->id }})
+                                            })"
+                                            wire:loading.attr="disabled"
+                                            class="text-rose-600 hover:text-rose-700 disabled:opacity-50"
+                                        >{{ __('Reject') }}</button>
+                                        <div class="w-full">
+                                            <label for="review-reason-{{ $vendor->id }}" class="sr-only">{{ __('Review reason') }}</label>
+                                            <textarea id="review-reason-{{ $vendor->id }}" wire:model="reviewReasons.{{ $vendor->id }}" rows="2" maxlength="2000" placeholder="{{ __('Reason for requesting information or rejecting') }}" class="sombra-input mt-2 w-full"></textarea>
+                                            @error('reviewReasons.'.$vendor->id)<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                                        </div>
+                                    @endif
+                                    @if ($vendor->status === 'active')
+                                        <button
+                                            type="button"
+                                            x-on:click.prevent="$dispatch('somba-confirm-action', {
+                                                title: @js(__('Suspend vendor')),
+                                                message: @js(__('Suspending this vendor disables its marketplace access.')),
+                                                item: @js($vendor->name),
+                                                confirmLabel: @js(__('Suspend')),
+                                                action: () => $wire.call('suspend', {{ $vendor->id }})
+                                            })"
+                                            wire:loading.attr="disabled"
+                                            class="text-amber-600 hover:text-amber-700 disabled:opacity-50"
+                                        >{{ __('Suspend') }}</button>
+                                    @endif
+                                    @if ($vendor->status === 'suspended')
+                                        <button
+                                            type="button"
+                                            x-on:click.prevent="$dispatch('somba-confirm-action', {
+                                                title: @js(__('Reactivate vendor')),
+                                                message: @js(__('Reactivating this vendor restores its marketplace access.')),
+                                                item: @js($vendor->name),
+                                                confirmLabel: @js(__('Reactivate')),
+                                                variant: 'neutral',
+                                                action: () => $wire.call('activate', {{ $vendor->id }})
+                                            })"
+                                            wire:loading.attr="disabled"
+                                            class="text-emerald-600 hover:text-emerald-700 disabled:opacity-50"
+                                        >{{ __('Reactivate') }}</button>
                                     @endif
                                 </div>
                             </td>

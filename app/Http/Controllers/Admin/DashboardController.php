@@ -14,10 +14,10 @@ class DashboardController extends Controller
     public function __invoke(): View
     {
         return view('admin.dashboard', [
-            'vendorCount' => Vendor::count(),
-            'pendingVendorCount' => Vendor::where('status', Vendor::STATUS_PENDING)->count(),
-            'storeCount' => Store::count(),
-            'pendingStoreCount' => Store::where('status', Store::STATUS_PENDING)->count(),
+            'vendorCount' => Vendor::where('is_demo', false)->count(),
+            'pendingVendorCount' => Vendor::where('is_demo', false)->where('status', Vendor::STATUS_PENDING)->count(),
+            'storeCount' => Store::where('is_demo', false)->count(),
+            'pendingStoreCount' => Store::where('is_demo', false)->where('status', Store::STATUS_PENDING)->count(),
             'productCount' => Product::where('is_demo', false)->count(),
             'draftProductCount' => Product::where('is_demo', false)
                 ->where('status', Product::STATUS_DRAFT)

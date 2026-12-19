@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreService;
+use App\Models\Vendor;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +20,18 @@ class FavoriteController extends Controller
     {
         $favorites = $request->user()
             ->favorites()
+            ->whereHasMorph('favoritable', [Product::class, Store::class, StoreService::class], function (Builder $query, string $type): void {
+                match ($type) {
+                    Product::class => $query->availableForPurchase(),
+                    Store::class => $query
+                        ->where('status', Store::STATUS_ACTIVE)
+                        ->where('is_demo', false)
+                        ->whereHas('vendor', fn (Builder $vendorQuery) => $vendorQuery
+                            ->where('status', Vendor::STATUS_ACTIVE)
+                            ->where('is_demo', false)),
+                    StoreService::class => $query->availableForBooking(),
+                };
+            })
             ->with([
                 'favoritable' => function (MorphTo $morphTo): void {
                     $morphTo->morphWith([
@@ -73,7 +87,10 @@ class FavoriteController extends Controller
             'product' => $query->availableForPurchase()->firstOrFail(),
             'store' => $query
                 ->where('status', Store::STATUS_ACTIVE)
-                ->whereHas('vendor', fn ($vendorQuery) => $vendorQuery->where('status', \App\Models\Vendor::STATUS_ACTIVE))
+                ->where('is_demo', false)
+                ->whereHas('vendor', fn ($vendorQuery) => $vendorQuery
+                    ->where('status', Vendor::STATUS_ACTIVE)
+                    ->where('is_demo', false))
                 ->firstOrFail(),
             'service' => $query->availableForBooking()->firstOrFail(),
         };

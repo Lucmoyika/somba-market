@@ -9,6 +9,8 @@
 
 ## Somba Market access roles
 
+Financial and payment work must follow [docs/PROJECT_DECISIONS.md](docs/PROJECT_DECISIONS.md). Agent contributors must read it before changing order, payment, finance, vendor-settlement, refund, or import workflows.
+
 - `super_admin` represents the platform owner. This role has a separate dashboard and can grant or remove operational administrator access.
 - `admin` handles day-to-day marketplace operations, including catalog moderation. It cannot access the super-admin area.
 - `vendor`, `customer`, `delivery`, and `support` use their own role-specific workspaces.
@@ -23,21 +25,25 @@ php artisan somba:promote-super-admin owner@example.com
 
 The promotion command asks for confirmation, requires an existing account, and replaces that account's current roles. It never sets or prints a password. Demo accounts are only created in local and testing environments.
 
-The super-admin workspace also allows managing application roles, assigning their available permissions, assigning roles to existing accounts, and editing platform identity/contact details, default currency (`CDF` or `USD`), and the commission rate. The commission rate is stored but is not applied to sales. Changing the default currency affects newly created products only; existing product prices are not converted.
+The super-admin workspace also allows managing application roles, assigning their available permissions, assigning roles to existing accounts, and editing platform identity/contact details, default currency (`CDF` or `USD`), and the commission rate. The configured commission is snapshotted on new orders and calculated on item subtotal only; delivery fees are excluded. Changing the default currency affects newly created products only; existing product prices are not converted.
 
-The first customer checkout uses real, published products and a session-backed cart. Checkout requires a customer account and creates one order per store, preserving the product names and prices at purchase time. Stock is reserved when the order is placed and restored if the customer cancels while it is still pending. Delivery name, phone, and address are recorded on each store order. This initial flow does not collect online payment, delivery fees, or platform commission; the seller follows up about payment and delivery. A single store order cannot mix currencies.
+Customer checkout uses published products and a session-backed cart. Checkout requires a customer account and creates one order per store, preserving product names and prices. Stock is reserved when an order is placed and restored if the customer cancels while it is still pending. Vendors confirm delivery fees and process orders; assigned delivery users update delivery status. Customers can pay through CinetPay Sandbox using supported DRC Mobile Money methods only after the vendor confirms the order and fee. Payment success is verified server-side. The finance workspace calculates seller payables from item subtotal less commission, tracks validated delivery fees separately for delivery users, and records manual settlements and refunds with audit history. It never initiates seller or delivery payouts. A single store order cannot mix currencies.
 
-Customers can save and manage multiple delivery addresses from their account. Checkout can use an address owned by the signed-in customer; its recipient and delivery details are loaded from the saved record rather than trusting edited form values.
+Customers can save and manage multiple delivery addresses from their account. Checkout can use an address owned by the signed-in customer; its recipient and delivery details are loaded from the saved record rather than trusting edited form values. Vendors can preview CSV, XLSX and JSON product imports; validated products are created as drafts for administrator moderation.
 
-After confirming receipt, a customer can leave or update a verified-purchase review. Customers and the responsible vendor can also exchange private messages tied to an order or service request. New messages create in-app notifications; real-time, email, and push delivery are not configured.
+After confirming receipt, a customer can leave or update a verified-purchase review. Customers and the responsible vendor can use their inbox to exchange private messages tied to an order or service request; unread counts appear in the navigation and account dashboards. Messages create database and Reverb broadcast notifications. Private Reverb channels also carry order and payment status updates when Reverb is configured. Email and push delivery are not configured.
 
 The public client pages are installable as a lightweight PWA. Offline fallback is limited to a clear connection-status page and versioned static assets; account, cart, checkout, and merchant data are never cached. Kinshasa neighborhood highlights are editorial copy, not customer testimonials or claims of verified local inventory.
 
 ## Local customer test data
 
-On a local environment, `php artisan db:seed` creates four test stores, 16 orderable sample products (four each for food, fashion, pharmacy, and hardware), two sample services, and a customer test account. The seeder is guarded to run only in `local` and `testing`; these names, contact details, prices, and stock values are fictional test data, not verified merchant listings. The public navigation shows a notice in local and testing environments so this data is not mistaken for live inventory.
+On a local environment, `php artisan db:seed` creates four demo stores, 16 non-purchasable sample products, two sample services, and a customer test account. The seeder is guarded to run only in `local` and `testing`; these names, contact details, prices, and stock values are fictional test data, not verified merchant listings. Demo vendors, stores and products are excluded from real public listings, checkout and operational counts.
 
-Production merchant listings must be entered from verified business information. The project brief describes required features but does not include merchant contacts, product prices, stock counts, or delivery rates. No online payment provider is active; a real payment integration requires provider credentials and an approved checkout flow.
+Production merchant listings must be entered from verified business information. The project brief does not include merchant contacts, product prices, stock counts, or delivery rates. CinetPay remains Sandbox-only; never add production payment credentials or payout behavior without a new approved decision.
+
+## Local broadcasting and imports
+
+Install JavaScript dependencies with `npm install`, build assets with `npm run build`, and start the local WebSocket server with `php artisan reverb:start`. The `.env.example` Reverb values are local-only placeholders; replace them for any shared environment. Run the queue worker as well (`php artisan queue:work`) to deliver queued broadcasts. Catalog imports accept CSV, XLSX and JSON files with the documented fields shown in the vendor import screen; every imported product remains a draft pending moderation.
 
 ## About Laravel
 

@@ -39,6 +39,12 @@
             </div>
 
             <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                @can('payments.view')
+                <a href="{{ route('admin.finance.index') }}" class="rounded-2xl border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:bg-slate-800">
+                    <p class="font-bold text-slate-900 dark:text-white">{{ __('Financial operations') }}</p>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Review verified payments, vendor balances, settlements and refunds.') }}</p>
+                </a>
+                @endcan
                 @if (Auth::user()->can('catalog.categories.manage'))
                 <a href="{{ route('admin.categories.index') }}" class="rounded-2xl border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:bg-slate-800">
                     <p class="font-bold text-slate-900 dark:text-white">{{ __('Catégories') }}</p>

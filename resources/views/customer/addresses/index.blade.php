@@ -53,7 +53,7 @@
                                 @endif
                             </div>
 
-                            <form method="POST" action="{{ route('customer.addresses.update', $address) }}" class="space-y-3">
+                            <form method="POST" action="{{ route('customer.addresses.update', $address) }}" class="space-y-3" data-confirmation data-confirm-title="{{ __('Update delivery address') }}" data-confirm-message="{{ __('These changes affect the delivery details used for future orders.') }}" data-confirm-item="{{ $address->label }}" data-confirm-label="{{ __('Save changes') }}" data-confirm-variant="neutral">
                                 @csrf
                                 @method('PUT')
                                 <div class="grid gap-3 sm:grid-cols-2">
@@ -97,13 +97,21 @@
 
                             <div class="mt-3 flex justify-end gap-3">
                                 @unless ($address->is_default)
-                                    <form method="POST" action="{{ route('customer.addresses.default', $address) }}">
+                                    <form method="POST" action="{{ route('customer.addresses.default', $address) }}" data-confirmation data-confirm-title="{{ __('Change default address') }}" data-confirm-message="{{ __('Future orders will use this address by default.') }}" data-confirm-item="{{ $address->label }}" data-confirm-label="{{ __('Make default') }}" data-confirm-variant="neutral">
                                         @csrf
                                         @method('PATCH')
                                         <button class="rounded-lg px-3 py-2 text-sm font-bold text-orange-800 transition hover:bg-orange-50">{{ __('Make default') }}</button>
                                     </form>
                                 @endunless
-                                <form method="POST" action="{{ route('customer.addresses.destroy', $address) }}" onsubmit="return confirm('{{ __('Remove this saved address?') }}')">
+                                <form
+                                    method="POST"
+                                    action="{{ route('customer.addresses.destroy', $address) }}"
+                                    data-confirmation
+                                    data-confirm-title="{{ __('Remove saved address') }}"
+                                    data-confirm-message="{{ __('Remove this saved address?') }}"
+                                    data-confirm-item="{{ $address->label }}"
+                                    data-confirm-label="{{ __('Remove') }}"
+                                >
                                     @csrf
                                     @method('DELETE')
                                     <button class="rounded-lg px-3 py-2 text-sm font-bold text-rose-700 transition hover:bg-rose-50">{{ __('Remove') }}</button>

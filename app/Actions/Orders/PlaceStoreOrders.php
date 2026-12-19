@@ -2,6 +2,7 @@
 
 namespace App\Actions\Orders;
 
+use App\Financial\OrderFinancialSnapshotService;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -13,6 +14,10 @@ use Illuminate\Validation\ValidationException;
 
 class PlaceStoreOrders
 {
+    public function __construct(
+        private readonly OrderFinancialSnapshotService $financialSnapshots,
+    ) {}
+
     /**
      * @param  array<int|string, int|string>  $cart
      * @param  array{customer_name: string, customer_phone: string, delivery_address: string, delivery_method: string}  $customerDetails
@@ -120,6 +125,12 @@ class PlaceStoreOrders
                     'subtotal' => $subtotal,
                     'total' => $subtotal,
                 ]);
+
+                $this->financialSnapshots->record(
+                    $order,
+                    $order->delivery_fee,
+                    $order->total,
+                );
 
                 foreach ($storeItems as $item) {
                     $product = $item['product'];

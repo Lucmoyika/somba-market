@@ -8,7 +8,7 @@
     <main class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
         <section class="sombra-card p-6 sm:p-8">
             <p class="mb-6 text-sm text-slate-600 dark:text-slate-400">{{ __('Saving product changes returns it to draft status for admin review.') }}</p>
-            <form method="POST" action="{{ route('vendor.products.update', $product) }}">
+            <form method="POST" action="{{ route('vendor.products.update', $product) }}" data-confirmation data-confirm-title="{{ __('Save product changes') }}" data-confirm-message="{{ __('Saving these product changes returns it to draft for review.') }}" data-confirm-item="{{ $product->name }}" data-confirm-label="{{ __('Save changes') }}" data-confirm-variant="neutral">
                 @csrf
                 @method('PUT')
                 @include('vendor.products.form', ['submitLabel' => __('Save changes'), 'editing' => true])

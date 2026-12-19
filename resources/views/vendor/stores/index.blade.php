@@ -35,9 +35,10 @@
                             <tr>
                                 <td class="px-5 py-4">
                                     <p class="font-bold text-slate-900 dark:text-white">{{ $store->name }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">{{ $store->businessCategory?->name ?: __('Business category not provided') }}</p>
                                     <p class="mt-1 text-xs text-slate-500">{{ $store->email ?: $store->phone ?: __('Contact details not provided') }}</p>
                                 </td>
-                                <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">{{ collect([$store->city, $store->province])->filter()->join(', ') ?: __('Not provided') }}</td>
+                                <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">{{ collect([$store->province, $store->city, $store->commune, $store->neighborhood, $store->avenue, $store->parcel_number])->filter()->join(', ') ?: __('Not provided') }}</td>
                                 <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">{{ $store->products_count }}</td>
                                 <td class="px-5 py-4">
                                     <span class="rounded-full px-3 py-1 text-xs font-bold {{ $store->status === 'active' ? 'bg-emerald-50 text-emerald-700' : ($store->status === 'pending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600') }}">{{ __('Store '. $store->status) }}</span>
@@ -49,7 +50,7 @@
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
                                         <a href="{{ route('vendor.stores.edit', $store) }}" class="text-indigo-600 hover:text-indigo-800">{{ __('Edit') }}</a>
                                         @if ($store->products_count === 0)
-                                            <form method="POST" action="{{ route('vendor.stores.destroy', $store) }}" onsubmit="return confirm(@js(__('Delete this store?')))">
+                                            <form method="POST" action="{{ route('vendor.stores.destroy', $store) }}" data-confirmation data-confirm-title="{{ __('Delete store') }}" data-confirm-message="{{ __('This action cannot be undone.') }}" data-confirm-item="{{ $store->name }}" data-confirm-label="{{ __('Delete') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="text-rose-600 hover:text-rose-800">{{ __('Delete') }}</button>

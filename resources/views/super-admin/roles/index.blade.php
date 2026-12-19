@@ -44,7 +44,7 @@
                                             <div class="flex flex-wrap items-center gap-3">
                                                 <a href="{{ route('super-admin.roles.edit', $role) }}" class="font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">{{ __('Configure') }}</a>
                                                 @if (! in_array($role->name, ['admin', 'customer', 'delivery', 'support', 'vendor'], true))
-                                                    <form method="POST" action="{{ route('super-admin.roles.destroy', $role) }}" onsubmit="return confirm('{{ __('Delete this role?') }}')">
+                                                    <form method="POST" action="{{ route('super-admin.roles.destroy', $role) }}" data-confirmation data-confirm-title="{{ __('Delete role') }}" data-confirm-message="{{ __('This action cannot be undone.') }}" data-confirm-item="{{ $role->name }}" data-confirm-label="{{ __('Delete') }}">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="font-semibold text-red-600 hover:text-red-700 dark:text-red-400">{{ __('Delete') }}</button>

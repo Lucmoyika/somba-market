@@ -135,7 +135,15 @@
                                                 <span class="text-sm text-slate-500">{{ __('Quantity: :quantity', ['quantity' => $item['quantity']]) }}</span>
                                             @endif
 
-                                            <form method="POST" action="{{ route('cart.items.destroy', $item['product_id']) }}">
+                                            <form
+                                                method="POST"
+                                                action="{{ route('cart.items.destroy', $item['product_id']) }}"
+                                                data-confirmation
+                                                data-confirm-title="{{ __('Remove') }}"
+                                                data-confirm-message="{{ __('Remove this item from your cart?') }}"
+                                                data-confirm-item="{{ $product?->name ?? __('Product no longer available') }}"
+                                                data-confirm-label="{{ __('Remove') }}"
+                                            >
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="rounded-lg bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40">{{ __('Remove') }}</button>

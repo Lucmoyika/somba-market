@@ -8,9 +8,16 @@
         <title>{{ $title }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="public-market min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <body data-user-id="{{ auth()->id() }}" class="public-market min-h-screen bg-slate-50 text-slate-900 antialiased">
         @include('components.public-navigation')
-        <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <main
+            @if ($threadType === 'order')
+                data-order-channel="{{ $threadId }}"
+                data-order-conversation-channel="{{ $threadId }}"
+            @else
+                data-service-booking-channel="{{ $threadId }}"
+            @endif
+            class="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
             <x-public-breadcrumbs :items="[
                 ['label' => __('Home'), 'url' => route('home')],
                 ['label' => __('My account'), 'url' => auth()->user()->hasRole('vendor') ? route('vendor.dashboard') : route('customer.dashboard')],

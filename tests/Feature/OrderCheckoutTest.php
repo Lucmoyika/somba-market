@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Financial\OrderFinancialSnapshotService;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\PlatformSetting;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
@@ -89,6 +91,38 @@ class OrderCheckoutTest extends TestCase
         $this->withSession(['cart' => [$this->firstProduct->id => 1]])
             ->get(route('customer.checkout.create'))
             ->assertRedirect(route('login'));
+    }
+
+    public function test_a_guest_is_redirected_to_sign_in_from_customer_order_history(): void
+    {
+        $this->get(route('customer.orders.index'))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_vendor_and_admin_keep_their_routes_without_customer_order_access(): void
+    {
+        $vendor = $this->firstProduct->store->vendor;
+        $vendorUser = $vendor->user;
+        $vendorUser->assignRole('vendor');
+
+        $this->actingAs($vendorUser)
+            ->get(route('vendor.orders.index'))
+            ->assertOk();
+
+        $this->actingAs($vendorUser)
+            ->get(route('customer.orders.index'))
+            ->assertForbidden();
+
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('customer.orders.index'))
+            ->assertForbidden();
     }
 
     public function test_quick_buy_keeps_the_selected_quantity_and_still_requires_sign_in(): void
@@ -225,6 +259,8 @@ class OrderCheckoutTest extends TestCase
 
     public function test_checkout_creates_one_order_per_store_and_reserves_stock(): void
     {
+        PlatformSetting::updateOrCreate(['key' => 'commission_rate'], ['value' => '10.00']);
+
         $this->actingAs($this->customer)
             ->withSession(['locale' => 'en', 'cart' => [
                 $this->firstProduct->id => 2,
@@ -262,6 +298,13 @@ class OrderCheckoutTest extends TestCase
         $this->assertSame('delivery', $firstStoreOrder->delivery_method);
         $this->assertSame('cash', $firstStoreOrder->payment_method);
         $this->assertNull($firstStoreOrder->delivery_fee);
+        $this->assertSame('10.00', $firstStoreOrder->latestFinancialSnapshot->commission_rate);
+        $this->assertSame('45.05', $firstStoreOrder->latestFinancialSnapshot->commission_amount);
+        $this->assertSame('405.45', $firstStoreOrder->latestFinancialSnapshot->seller_net_amount);
+        $this->assertNull($firstStoreOrder->latestFinancialSnapshot->delivery_fee);
+
+        PlatformSetting::updateOrCreate(['key' => 'commission_rate'], ['value' => '25.00']);
+        $this->assertSame('10.00', $firstStoreOrder->latestFinancialSnapshot->fresh()->commission_rate);
 
         $this->firstProduct->update(['name' => 'Updated product name', 'price' => '999.00']);
         $this->assertDatabaseHas('order_items', [
@@ -547,6 +590,18 @@ class OrderCheckoutTest extends TestCase
 
         $this->actingAs($this->customer)
             ->post(route('customer.orders.received', $order))
+            ->assertSessionHasErrors('order');
+
+        $deliveryUser = User::factory()->create()->assignRole('delivery');
+        $order->update([
+            'assigned_delivery_user_id' => $deliveryUser->id,
+            'delivery_fee' => '0.00',
+            'status' => Order::STATUS_DELIVERED,
+        ]);
+        app(OrderFinancialSnapshotService::class)->record($order, '0.00', $order->total);
+
+        $this->actingAs($this->customer)
+            ->post(route('customer.orders.received', $order))
             ->assertRedirect(route('customer.orders.show', $order));
 
         $this->actingAs($this->customer)
@@ -601,9 +656,24 @@ class OrderCheckoutTest extends TestCase
         $this->post($customerThread, ['body' => 'Please confirm your delivery hours.'])
             ->assertRedirect();
 
+        $this->get(route('customer.messages.index'))
+            ->assertOk()
+            ->assertSee('Please confirm your delivery hours.')
+            ->assertSee('href="'.route('customer.messages.index').'"', false)
+            ->assertSee('href="'.route('customer.notifications.index').'"', false);
+
         $notification = $vendorUser->notifications()->firstOrFail();
         $this->assertSame(parse_url($vendorThread, PHP_URL_PATH), $notification->data['url']);
         $this->assertSame('order:'.$order->id, $notification->data['thread_key']);
+
+        $this->actingAs($vendorUser)
+            ->withSession(['locale' => 'en'])
+            ->get(route('vendor.messages.index'))
+            ->assertOk()
+            ->assertSee('Please confirm your delivery hours.')
+            ->assertSee('aria-label="Unread messages" title="Unread messages" class="rounded-full bg-orange-600 px-2 py-0.5 text-xs font-bold text-white">1</span>', false)
+            ->assertSee('href="'.route('vendor.messages.index').'"', false)
+            ->assertSee('href="'.route('vendor.notifications.index').'"', false);
 
         $this->actingAs($vendorUser)
             ->withSession(['locale' => 'en'])
@@ -688,9 +758,19 @@ class OrderCheckoutTest extends TestCase
         $otherCustomer = User::factory()->create();
         $otherCustomer->assignRole('customer');
 
+        $this->actingAs($this->customer)
+            ->get(route('customer.orders.index'))
+            ->assertOk()
+            ->assertSee($order->order_number);
+
         $this->actingAs($otherCustomer)
             ->get(route('customer.orders.show', $order))
             ->assertNotFound();
+
+        $this->actingAs($otherCustomer)
+            ->get(route('customer.orders.index'))
+            ->assertOk()
+            ->assertDontSee($order->order_number);
 
         $this->actingAs($this->customer)
             ->post(route('customer.orders.cancel', $order))

@@ -11,6 +11,7 @@
     <body class="public-market min-h-screen bg-slate-50 text-slate-900 antialiased">
         @include('components.public-navigation')
 
+        @php($unreadNotificationCount = auth()->user()->unreadNotifications()->count())
         <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
             <x-public-breadcrumbs :items="[
                 ['label' => __('Home'), 'url' => route('home')],
@@ -57,7 +58,12 @@
                 {{ __('Delivery addresses') }} <span aria-hidden="true">→</span>
             </a>
             <a href="{{ route('customer.notifications.index') }}" class="ml-2 mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-orange-200 hover:text-orange-700">
-                {{ __('Notifications') }} @if (auth()->user()->unreadNotifications()->count()) <span class="rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-800">{{ auth()->user()->unreadNotifications()->count() }}</span> @endif
+                <svg class="h-4 w-4 text-orange-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                {{ __('Notifications') }} @if ($unreadNotificationCount) <span class="rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-800">{{ $unreadNotificationCount }}</span> @endif
+            </a>
+            <a href="{{ route('customer.messages.index') }}" class="ml-2 mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-orange-200 hover:text-orange-700">
+                <svg class="h-4 w-4 text-orange-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.4 8.4 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8A8.5 8.5 0 018.7 3.9a8.4 8.4 0 013.8-.9h.5a8.5 8.5 0 018 8v.5Z"/></svg>
+                {{ __('Messages') }} @if ($unreadNotificationCount) <span class="rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-800">{{ $unreadNotificationCount }}</span> @endif
             </a>
 
             <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-orange-200 bg-orange-50 p-5 dark:border-orange-900/60 dark:bg-orange-950/30">

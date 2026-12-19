@@ -8,7 +8,7 @@
 
     <main class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
         <section class="sombra-card p-6 sm:p-8">
-            <form method="POST" action="{{ route('admin.categories.update', $category) }}">
+            <form method="POST" action="{{ route('admin.categories.update', $category) }}" data-confirmation data-confirm-title="{{ __('Save category changes') }}" data-confirm-message="{{ __('Changing this category can affect product browsing and classification.') }}" data-confirm-item="{{ $category->name }}" data-confirm-label="{{ __('Save changes') }}" data-confirm-variant="neutral">
                 @csrf
                 @method('PUT')
                 @include('admin.categories.form', ['submitLabel' => __('Enregistrer les modifications')])

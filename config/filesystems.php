@@ -47,6 +47,22 @@ return [
             'report' => false,
         ],
 
+        'vendor_public' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/vendor-stores'),
+            'url' => env('APP_URL').'/storage/vendor-stores',
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => true,
+        ],
+
+        'vendor_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/vendor-documents'),
+            'throw' => true,
+            'report' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

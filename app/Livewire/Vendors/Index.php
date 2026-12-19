@@ -3,6 +3,7 @@
 namespace App\Livewire\Vendors;
 
 use App\Models\Vendor;
+use App\Models\User;
 use App\Services\VendorService;
 use App\Support\PaginationSize;
 use Illuminate\Validation\Rule;
@@ -34,6 +35,11 @@ class Index extends Component
 
     public string $formStatus = 'pending';
 
+    /**
+     * @var array<int, string>
+     */
+    public array $reviewReasons = [];
+
     public ?int $editingId = null;
 
     public function mount(): void
@@ -64,6 +70,7 @@ class Index extends Component
         $user = auth()->user();
 
         $vendors = Vendor::query()
+            ->where('is_demo', false)
             ->when($user && $user->hasRole('vendor') && ! $user->hasAnyRole(['admin', 'super_admin']), function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
@@ -90,18 +97,18 @@ class Index extends Component
     {
         if ($this->editingId) {
             $vendor = Vendor::findOrFail($this->editingId);
+            abort_if($vendor->is_demo, 404);
             Gate::authorize('update', $vendor);
             $data = $this->validate();
-            $data['status'] = $data['formStatus'];
             unset($data['formStatus']);
-            $vendorService->update($vendor, $data);
+            $vendorService->update($vendor, $data, $this->authorizedActor());
             session()->flash('success', 'Vendor updated successfully.');
         } else {
             Gate::authorize('create', Vendor::class);
             $data = $this->validate();
             $data['status'] = $data['formStatus'];
             unset($data['formStatus']);
-            $vendorService->create($data);
+            $vendorService->create($data, $this->authorizedActor());
             session()->flash('success', 'Vendor created successfully.');
         }
 
@@ -111,6 +118,7 @@ class Index extends Component
 
     public function edit(Vendor $vendor): void
     {
+        abort_if($vendor->is_demo, 404);
         Gate::authorize('update', $vendor);
 
         $this->editingId = $vendor->id;
@@ -125,18 +133,72 @@ class Index extends Component
 
     public function activate(Vendor $vendor, VendorService $vendorService): void
     {
+        abort_if($vendor->is_demo, 404);
         Gate::authorize('activate', $vendor);
-        $vendorService->activate($vendor);
+        $vendorService->activate($vendor, $this->authorizedActor());
         session()->flash('success', 'Vendor activated successfully.');
         $this->dispatch('$refresh');
     }
 
     public function suspend(Vendor $vendor, VendorService $vendorService): void
     {
+        abort_if($vendor->is_demo, 404);
         Gate::authorize('suspend', $vendor);
-        $vendorService->suspend($vendor);
+        $vendorService->suspend($vendor, $this->authorizedActor());
         session()->flash('success', 'Vendor suspended successfully.');
         $this->dispatch('$refresh');
+    }
+
+    public function markUnderReview(Vendor $vendor, VendorService $vendorService): void
+    {
+        $this->authorizeReview($vendor);
+        $vendorService->markUnderReview($vendor, $this->authorizedActor());
+        session()->flash('success', 'Vendor application moved to review.');
+        $this->dispatch('$refresh');
+    }
+
+    public function requestInformation(Vendor $vendor, VendorService $vendorService): void
+    {
+        $this->authorizeReview($vendor);
+        $reason = $this->validatedReviewReason($vendor);
+        $vendorService->requestInformation($vendor, $this->authorizedActor(), $reason);
+        unset($this->reviewReasons[$vendor->id]);
+        session()->flash('success', 'Additional information requested.');
+        $this->dispatch('$refresh');
+    }
+
+    public function reject(Vendor $vendor, VendorService $vendorService): void
+    {
+        $this->authorizeReview($vendor);
+        $reason = $this->validatedReviewReason($vendor);
+        $vendorService->reject($vendor, $this->authorizedActor(), $reason);
+        unset($this->reviewReasons[$vendor->id]);
+        session()->flash('success', 'Vendor application rejected.');
+        $this->dispatch('$refresh');
+    }
+
+    private function authorizeReview(Vendor $vendor): void
+    {
+        abort_if($vendor->is_demo, 404);
+        Gate::authorize('activate', $vendor);
+    }
+
+    private function authorizedActor(): User
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+
+    private function validatedReviewReason(Vendor $vendor): string
+    {
+        $field = 'reviewReasons.'.$vendor->id;
+        $validated = $this->validate([
+            $field => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        return trim($validated['reviewReasons'][$vendor->id]);
     }
 
     private function resetForm(): void

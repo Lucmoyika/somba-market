@@ -1,7 +1,189 @@
 import './bootstrap';
+import './realtime';
 import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
+
+const allowedConfirmationSubmissions = new WeakSet();
+const pendingConfirmationSubmissions = new WeakSet();
+
+function confirmationDetails(form) {
+    if (!form) return [];
+
+    return [...form.querySelectorAll('[data-confirm-detail]')]
+        .map((field) => {
+            if (field.type === 'password' || field.type === 'file') return null;
+
+            const value = field instanceof HTMLSelectElement
+                ? field.selectedOptions[0]?.textContent?.trim()
+                : field.type === 'checkbox'
+                    ? (field.checked ? field.value : '')
+                    : field.value?.trim();
+
+            return value
+                ? { label: field.dataset.confirmDetail, value }
+                : null;
+        })
+        .filter(Boolean);
+}
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirmation')) return;
+
+    if (allowedConfirmationSubmissions.has(form)) {
+        allowedConfirmationSubmissions.delete(form);
+        pendingConfirmationSubmissions.add(form);
+        return;
+    }
+
+    event.preventDefault();
+    if (pendingConfirmationSubmissions.has(form)) return;
+
+    const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
+    window.dispatchEvent(new CustomEvent('somba-confirm-action', {
+        detail: {
+            form,
+            submitter,
+            title: submitter?.dataset.confirmTitle || form.dataset.confirmTitle || submitter?.textContent?.trim(),
+            message: submitter?.dataset.confirmMessage || form.dataset.confirmMessage,
+            confirmLabel: submitter?.dataset.confirmLabel || form.dataset.confirmLabel || submitter?.textContent?.trim(),
+            item: submitter?.dataset.confirmItem || form.dataset.confirmItem,
+            variant: submitter?.dataset.confirmVariant || form.dataset.confirmVariant || 'danger',
+            details: confirmationDetails(form),
+        },
+    }));
+}, true);
+
+Alpine.data('actionConfirmation', (labels) => ({
+    labels,
+    isOpen: false,
+    isLoading: false,
+    title: '',
+    message: '',
+    confirmLabel: '',
+    item: '',
+    details: [],
+    variant: 'danger',
+    error: '',
+    form: null,
+    submitter: null,
+    action: null,
+    trigger: null,
+
+    init() {
+        this.$watch('isOpen', (isOpen) => {
+            if (isOpen) {
+                this.$nextTick(() => this.$refs.cancelButton?.focus());
+            }
+        });
+    },
+
+    open(detail = {}) {
+        if (this.isOpen || this.isLoading) return;
+
+        this.form = detail.form || null;
+        this.submitter = detail.submitter || null;
+        this.action = typeof detail.action === 'function' ? detail.action : null;
+        this.trigger = this.submitter || document.activeElement;
+        this.title = detail.title || '';
+        this.message = detail.message || '';
+        this.confirmLabel = detail.confirmLabel || '';
+        this.item = detail.item || '';
+        this.details = detail.details || confirmationDetails(this.form);
+        this.variant = detail.variant === 'neutral' ? 'neutral' : 'danger';
+        this.error = '';
+        this.isLoading = false;
+        this.isOpen = true;
+    },
+
+    cancel() {
+        if (this.isLoading) return;
+
+        this.isOpen = false;
+        const trigger = this.trigger;
+        this.form = null;
+        this.submitter = null;
+        this.action = null;
+        this.error = '';
+
+        this.$nextTick(() => {
+            if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+        });
+    },
+
+    trapFocus(event) {
+        const focusable = [...this.$refs.dialog.querySelectorAll(
+            'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )];
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    },
+
+    async confirm() {
+        if (this.isLoading) return;
+        if (this.form && !this.form.reportValidity()) return;
+
+        this.isLoading = true;
+        this.error = '';
+
+        if (this.action) {
+            try {
+                await this.action();
+                this.cancelAfterSuccess();
+            } catch (error) {
+                console.error('The confirmed action failed.', error);
+                this.error = this.labels.errorMessage;
+                this.isLoading = false;
+            }
+
+            return;
+        }
+
+        if (!this.form) {
+            this.error = this.labels.errorMessage;
+            this.isLoading = false;
+            return;
+        }
+
+        try {
+            allowedConfirmationSubmissions.add(this.form);
+            if (this.submitter) {
+                this.form.requestSubmit(this.submitter);
+            } else {
+                this.form.requestSubmit();
+            }
+        } catch (error) {
+            allowedConfirmationSubmissions.delete(this.form);
+            pendingConfirmationSubmissions.delete(this.form);
+            console.error('The confirmed form could not be submitted.', error);
+            this.error = this.labels.errorMessage;
+            this.isLoading = false;
+        }
+    },
+
+    cancelAfterSuccess() {
+        this.isOpen = false;
+        const trigger = this.trigger;
+        this.form = null;
+        this.submitter = null;
+        this.action = null;
+        this.isLoading = false;
+
+        this.$nextTick(() => {
+            if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+        });
+    },
+}));
 
 Alpine.data('publicTheme', () => ({
     dark: false,

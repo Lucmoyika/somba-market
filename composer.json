@@ -9,10 +9,12 @@
         "php": "^8.2",
         "laravel/framework": "^11.31",
         "laravel/jetstream": "^5.5",
+        "laravel/reverb": "^1.0",
         "laravel/sanctum": "^4.0",
         "laravel/socialite": "^5.29",
         "laravel/tinker": "^2.9",
         "livewire/livewire": "^3.6.4",
+        "phpoffice/phpspreadsheet": "2.2",
         "socialiteproviders/facebook": "^4.1",
         "spatie/laravel-permission": "^6.25"
     },

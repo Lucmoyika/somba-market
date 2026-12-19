@@ -159,6 +159,68 @@ class VendorManagementTest extends TestCase
             ->assertDontSee($otherVendor->name);
     }
 
+    public function test_admin_livewire_vendor_list_hides_demo_vendors(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $liveVendor = Vendor::factory()->create([
+            'name' => 'Verified Vendor Record',
+            'is_demo' => false,
+        ]);
+        $demoVendor = Vendor::factory()->create([
+            'name' => 'Demo Vendor Record',
+            'is_demo' => true,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(\App\Livewire\Vendors\Index::class)
+            ->assertSee($liveVendor->name)
+            ->assertDontSee($demoVendor->name);
+    }
+
+    public function test_livewire_cannot_edit_or_change_demo_vendor_records(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $demoVendor = Vendor::factory()->create([
+            'name' => 'Demo Vendor Record',
+            'status' => Vendor::STATUS_PENDING,
+            'is_demo' => true,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(\App\Livewire\Vendors\Index::class)
+            ->call('edit', $demoVendor)
+            ->assertStatus(404);
+
+        Livewire::actingAs($admin)
+            ->test(\App\Livewire\Vendors\Index::class)
+            ->set('editingId', $demoVendor->id)
+            ->set('name', 'Changed Demo Vendor')
+            ->set('slug', 'changed-demo-vendor')
+            ->set('user_id', (string) $demoVendor->user_id)
+            ->set('formStatus', Vendor::STATUS_ACTIVE)
+            ->call('submit')
+            ->assertStatus(404);
+
+        Livewire::actingAs($admin)
+            ->test(\App\Livewire\Vendors\Index::class)
+            ->call('activate', $demoVendor)
+            ->assertStatus(404);
+
+        Livewire::actingAs($admin)
+            ->test(\App\Livewire\Vendors\Index::class)
+            ->call('suspend', $demoVendor)
+            ->assertStatus(404);
+
+        $this->assertDatabaseHas('vendors', [
+            'id' => $demoVendor->id,
+            'name' => 'Demo Vendor Record',
+            'status' => Vendor::STATUS_PENDING,
+            'is_demo' => true,
+        ]);
+    }
+
     public function test_vendor_can_update_own_vendor_from_livewire_component(): void
     {
         $vendorUser = User::factory()->create();
@@ -167,6 +229,7 @@ class VendorManagementTest extends TestCase
             'user_id' => $vendorUser->id,
             'slug' => 'vendor-livewire',
             'name' => 'Vendor Before',
+            'status' => Vendor::STATUS_ACTIVE,
         ]);
 
         Livewire::actingAs($vendorUser)

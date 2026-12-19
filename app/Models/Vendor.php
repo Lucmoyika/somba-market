@@ -13,6 +13,12 @@ class Vendor extends Model
 
     public const STATUS_PENDING = 'pending';
 
+    public const STATUS_UNDER_REVIEW = 'under_review';
+
+    public const STATUS_NEEDS_INFORMATION = 'needs_information';
+
+    public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_SUSPENDED = 'suspended';
@@ -24,6 +30,7 @@ class Vendor extends Model
         'description',
         'phone',
         'email',
+        'is_demo',
         'status',
     ];
 
@@ -32,6 +39,7 @@ class Vendor extends Model
         return [
             'user_id' => 'integer',
             'status' => 'string',
+            'is_demo' => 'boolean',
         ];
     }
 
@@ -43,6 +51,21 @@ class Vendor extends Model
     public function stores(): HasMany
     {
         return $this->hasMany(Store::class);
+    }
+
+    public function settlements(): HasMany
+    {
+        return $this->hasMany(VendorSettlement::class);
+    }
+
+    public function reviewEvents(): HasMany
+    {
+        return $this->hasMany(VendorApplicationReviewEvent::class)->latest('id');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(VendorApplicationAttachment::class)->latest('id');
     }
 
     public function isActive(): bool

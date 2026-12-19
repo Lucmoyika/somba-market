@@ -72,6 +72,29 @@ class RolePermissionSeederTest extends TestCase
         $this->assertTrue($role->fresh()->hasPermissionTo('products.moderate'));
     }
 
+    public function test_reseeding_restores_the_customer_checkout_permission(): void
+    {
+        $role = Role::findByName('customer', 'web');
+        $role->revokePermissionTo('orders.create');
+
+        $this->seed(RolePermissionSeeder::class);
+
+        $this->assertTrue($role->fresh()->hasPermissionTo('orders.create'));
+    }
+
+    public function test_reseeding_grants_order_history_without_granting_admin_permissions_to_customers(): void
+    {
+        $customerRole = Role::findByName('customer', 'web');
+        $customerRole->revokePermissionTo('orders.view');
+
+        $this->seed(RolePermissionSeeder::class);
+
+        $customerRole = $customerRole->fresh();
+        $this->assertTrue($customerRole->hasPermissionTo('orders.view'));
+        $this->assertFalse($customerRole->hasPermissionTo('admins.manage'));
+        $this->assertFalse(Role::findByName('admin', 'web')->hasPermissionTo('orders.view'));
+    }
+
     public function test_permission_upgrade_migration_limits_an_existing_admin_role(): void
     {
         $role = Role::findByName('admin', 'web');

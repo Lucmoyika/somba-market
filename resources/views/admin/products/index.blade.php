@@ -60,21 +60,30 @@
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
                                         @if (Auth::user()->can('products.moderate'))
                                             @if ($product->is_featured || ($product->status === 'active' && $product->stock > 0 && $product->store->isActive() && $product->store->vendor->isActive() && $product->category->is_active))
-                                                <form method="POST" action="{{ route('admin.products.featured', $product) }}">
+                                                <form
+                                                    method="POST"
+                                                    action="{{ route('admin.products.featured', $product) }}"
+                                                    data-confirmation
+                                                    data-confirm-title="{{ $product->is_featured ? __('Remove from featured') : __('Feature on storefront') }}"
+                                                    data-confirm-message="{{ __('This changes the product visibility on the storefront.') }}"
+                                                    data-confirm-item="{{ $product->name }}"
+                                                    data-confirm-label="{{ $product->is_featured ? __('Remove from featured') : __('Feature on storefront') }}"
+                                                    data-confirm-variant="neutral"
+                                                >
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" class="text-orange-700 hover:text-orange-900">{{ $product->is_featured ? __('Remove from featured') : __('Feature on storefront') }}</button>
                                                 </form>
                                             @endif
                                             @if ($product->status !== 'active')
-                                                <form method="POST" action="{{ route('admin.products.activate', $product) }}">
+                                                <form method="POST" action="{{ route('admin.products.activate', $product) }}" data-confirmation data-confirm-title="{{ __('Publish product') }}" data-confirm-message="{{ __('Publish this product to the storefront?') }}" data-confirm-item="{{ $product->name }}" data-confirm-label="{{ __('Publish') }}" data-confirm-variant="neutral">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" class="text-emerald-700 hover:text-emerald-900">{{ __('Publier') }}</button>
                                                 </form>
                                             @endif
                                             @if ($product->status !== 'archived')
-                                                <form method="POST" action="{{ route('admin.products.archive', $product) }}" onsubmit="return confirm(@js(__('Archiver ce produit ?')))">
+                                                <form method="POST" action="{{ route('admin.products.archive', $product) }}" data-confirmation data-confirm-title="{{ __('Archive product') }}" data-confirm-message="{{ __('Archive this product from the storefront?') }}" data-confirm-item="{{ $product->name }}" data-confirm-label="{{ __('Archive') }}">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" class="text-rose-600 hover:text-rose-800">{{ __('Archiver') }}</button>

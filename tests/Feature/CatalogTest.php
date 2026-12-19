@@ -114,6 +114,65 @@ class CatalogTest extends TestCase
         $this->assertDatabaseCount('favorites', 1);
     }
 
+    public function test_demo_stores_cannot_be_favorited_or_shown_in_saved_favorites(): void
+    {
+        $customer = User::factory()->create();
+        $customer->assignRole('customer');
+        $demoVendorUser = User::factory()->create();
+        $demoVendorUser->assignRole('vendor');
+        $demoVendor = Vendor::factory()->create([
+            'user_id' => $demoVendorUser->id,
+            'status' => Vendor::STATUS_ACTIVE,
+            'is_demo' => true,
+        ]);
+        $demoStore = Store::create([
+            'vendor_id' => $demoVendor->id,
+            'name' => 'Boutique de démonstration',
+            'slug' => 'boutique-de-demonstration',
+            'status' => Store::STATUS_ACTIVE,
+            'is_demo' => true,
+        ]);
+
+        $this->actingAs($customer)
+            ->postJson(route('customer.favorites.store', ['store', $demoStore->slug]))
+            ->assertNotFound();
+
+        $customer->favorites()->create([
+            'favoritable_type' => Store::class,
+            'favoritable_id' => $demoStore->id,
+        ]);
+
+        $this->get(route('customer.favorites.index'))
+            ->assertOk()
+            ->assertDontSee($demoStore->name);
+
+        $this->assertDatabaseCount('favorites', 1);
+    }
+
+    public function test_zero_price_products_are_not_publicly_purchasable(): void
+    {
+        $product = Product::query()->where('slug', 'produit-reel')->firstOrFail();
+        $product->update(['price' => 0]);
+
+        $this->assertFalse(Product::query()->availableForPurchase()->whereKey($product->id)->exists());
+
+        $this->get(route('products.show', $product->slug))->assertNotFound();
+        $this->post(route('cart.items.store', $product->id))->assertNotFound();
+    }
+
+    public function test_zero_stock_products_cannot_be_added_to_a_cart(): void
+    {
+        $product = Product::query()->where('slug', 'produit-reel')->firstOrFail();
+        $product->update(['stock' => 0]);
+
+        $this->from(route('home'))
+            ->post(route('cart.items.store', $product->id))
+            ->assertRedirect(route('home'))
+            ->assertSessionHasErrors('quantity');
+
+        $this->assertSame([], session('cart', []));
+    }
+
     public function test_the_public_navigation_preview_shows_products_from_the_session_cart(): void
     {
         $product = Product::query()->where('slug', 'produit-reel')->firstOrFail();

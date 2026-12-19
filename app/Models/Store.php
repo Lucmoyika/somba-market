@@ -20,6 +20,7 @@ class Store extends Model
 
     protected $fillable = [
         'vendor_id',
+        'category_id',
         'name',
         'slug',
         'description',
@@ -28,8 +29,14 @@ class Store extends Model
         'address',
         'city',
         'province',
+        'commune',
+        'neighborhood',
+        'avenue',
+        'parcel_number',
+        'landmark',
         'latitude',
         'longitude',
+        'is_demo',
         'status',
     ];
 
@@ -37,8 +44,10 @@ class Store extends Model
     {
         return [
             'vendor_id' => 'integer',
+            'category_id' => 'integer',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'is_demo' => 'boolean',
             'status' => 'string',
         ];
     }
@@ -46,6 +55,16 @@ class Store extends Model
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Vendor::class);
+    }
+
+    public function businessCategory(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(VendorApplicationAttachment::class)->latest('id');
     }
 
     public function products(): HasMany

@@ -8,10 +8,10 @@
         <title>{{ $order->order_number }} — {{ config('app.name', 'Somba Market') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="public-market min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <body data-user-id="{{ auth()->id() }}" class="public-market min-h-screen bg-slate-50 text-slate-900 antialiased">
         @include('components.public-navigation')
 
-        <main class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <main data-order-channel="{{ $order->id }}" class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
             <x-public-breadcrumbs :items="[
                 ['label' => __('Home'), 'url' => route('home')],
                 ['label' => __('My orders'), 'url' => route('customer.orders.index')],
@@ -30,6 +30,9 @@
                 <div role="status" class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">{{ session('success') }}</div>
             @endif
             @error('order')
+                <div role="alert" class="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800">{{ $message }}</div>
+            @enderror
+            @error('payment')
                 <div role="alert" class="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800">{{ $message }}</div>
             @enderror
 
@@ -86,14 +89,84 @@
                             <div><dt class="font-semibold text-slate-500">{{ __('Delivery address') }}</dt><dd class="mt-1 whitespace-pre-line text-slate-900">{{ $order->delivery_address }}</dd></div>
                             <div><dt class="font-semibold text-slate-500">{{ __('Delivery fee') }}</dt><dd class="mt-1 text-slate-900">{{ $order->delivery_fee === null ? __('To be confirmed by the seller') : number_format((float) $order->delivery_fee, 2, app()->getLocale() === 'fr' ? ',' : '.', app()->getLocale() === 'fr' ? ' ' : ',').' '.$order->currency }}</dd></div>
                         @endif
-                        <div><dt class="font-semibold text-slate-500">{{ __('Payment method') }}</dt><dd class="mt-1 text-slate-900">{{ __('Cash on pickup or delivery') }}</dd></div>
+                        <div><dt class="font-semibold text-slate-500">{{ __('Payment method') }}</dt><dd class="mt-1 text-slate-900">{{ $order->payment_method === 'cinetpay' ? __('Mobile Money') : __('Cash on pickup or delivery') }}</dd></div>
+                        @if ($order->latestPayment)
+                            <div>
+                                <dt class="font-semibold text-slate-500">{{ __('Mobile Money payment status') }}</dt>
+                                <dd class="mt-1 text-slate-900">{{ __(match ($order->latestPayment->status) {
+                                    'succeeded' => 'Payment confirmed',
+                                    'failed' => 'Payment failed',
+                                    'initializing' => 'Payment is being prepared',
+                                    default => 'Payment pending',
+                                }) }}</dd>
+                            </div>
+                        @endif
                     </dl>
+                    @if (in_array($order->status, [
+                        \App\Models\Order::STATUS_CONFIRMED,
+                        \App\Models\Order::STATUS_PREPARING,
+                        \App\Models\Order::STATUS_READY_FOR_PICKUP,
+                    ], true)
+                        && $order->delivery_fee !== null
+                        && $order->latestPayment?->status !== \App\Models\Payment::STATUS_SUCCEEDED)
+                        <form
+                            method="POST"
+                            action="{{ route('customer.orders.payments.store', $order) }}"
+                            class="mt-6 space-y-3 border-t border-slate-100 pt-5"
+                            data-confirmation
+                            data-confirm-title="{{ __('Continue to CinetPay Sandbox') }}"
+                            data-confirm-message="{{ __('This starts a CinetPay Sandbox payment; no real money is charged.') }}"
+                            data-confirm-item="{{ $order->order_number }} · {{ $order->total }} {{ $order->currency }}"
+                            data-confirm-label="{{ __('Continue to CinetPay Sandbox') }}"
+                            data-confirm-variant="neutral"
+                        >
+                            @csrf
+                            <p class="text-sm font-bold text-slate-900">{{ __('Pay with Mobile Money') }}</p>
+                            <p class="text-xs leading-5 text-amber-800">{{ __('Sandbox only. No real money will be charged.') }}</p>
+                            <label class="block text-sm font-semibold text-slate-700">
+                                {{ __('Mobile Money operator') }}
+                                <select name="payment_method" required class="sombra-input mt-1 w-full rounded-lg">
+                                    <option value="OM_CD" @selected(old('payment_method', 'OM_CD') === 'OM_CD')>{{ __('Orange Money') }}</option>
+                                    <option value="AIRTEL_CD" @selected(old('payment_method') === 'AIRTEL_CD')>{{ __('Airtel Money') }}</option>
+                                    <option value="MPESA_CD" @selected(old('payment_method') === 'MPESA_CD')>{{ __('Vodacom M-Pesa') }}</option>
+                                </select>
+                            </label>
+                            <label class="block text-sm font-semibold text-slate-700">
+                                {{ __('Mobile Money phone number') }}
+                                <input name="payment_phone" type="tel" inputmode="tel" required pattern="\+243[0-9]{9}" placeholder="+243900000000" value="{{ old('payment_phone') }}" class="sombra-input mt-1 w-full rounded-lg">
+                            </label>
+                            @error('payment_method')<p role="alert" class="text-sm text-rose-700">{{ $message }}</p>@enderror
+                            @error('payment_phone')<p role="alert" class="text-sm text-rose-700">{{ $message }}</p>@enderror
+                            <button type="submit" class="sombra-btn-primary w-full justify-center rounded-xl">{{ __('Continue to CinetPay Sandbox') }}</button>
+                        </form>
+                    @endif
                     @if ($order->canBeCancelledByCustomer())
-                        <form method="POST" action="{{ route('customer.orders.cancel', $order) }}" class="mt-6 border-t border-slate-100 pt-5">
+                        <form
+                            method="POST"
+                            action="{{ route('customer.orders.cancel', $order) }}"
+                            class="mt-6 border-t border-slate-100 pt-5"
+                            data-confirmation
+                            data-confirm-title="{{ __('Cancel order') }}"
+                            data-confirm-message="{{ __('Cancelling this order will return its reserved stock.') }}"
+                            data-confirm-item="{{ $order->order_number }}"
+                            data-confirm-label="{{ __('Cancel order') }}"
+                        >
                             @csrf
                             <button type="submit" class="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40">{{ __('Cancel order') }}</button>
                         </form>
-                        <form method="POST" action="{{ route('customer.orders.received', $order) }}" class="mt-3">
+                    @endif
+                    @if ($order->canBeConfirmedByCustomer())
+                        <form
+                            method="POST"
+                            action="{{ route('customer.orders.received', $order) }}"
+                            class="mt-3"
+                            data-confirmation
+                            data-confirm-title="{{ __('Confirm receipt') }}"
+                            data-confirm-message="{{ __('Confirm receipt only after every item has arrived.') }}"
+                            data-confirm-item="{{ $order->order_number }}"
+                            data-confirm-label="{{ __('Confirm receipt') }}"
+                            data-confirm-variant="neutral"
+                        >
                             @csrf
                             <p class="mb-2 text-xs leading-5 text-slate-500">{{ __('Only confirm receipt after you have received every item in this store order.') }}</p>
                             <button type="submit" class="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40">{{ __('Confirm receipt') }}</button>

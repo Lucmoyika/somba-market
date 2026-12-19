@@ -105,7 +105,7 @@
         };
     @endphp
 
-    <body class="min-h-screen sombra-surface text-slate-900 dark:text-slate-100 antialiased" x-data="{ sidebarOpen: false, darkMode: localStorage.getItem('theme') === 'dark' }" x-bind:class="{ 'dark': darkMode, 'light': !darkMode }" x-init="() => { $watch('darkMode', value => { document.documentElement.classList.toggle('dark', value); document.documentElement.classList.toggle('light', !value); if (document.body) { document.body.classList.toggle('dark', value); document.body.classList.toggle('light', !value); } localStorage.setItem('theme', value ? 'dark' : 'light'); }); if (darkMode) { document.documentElement.classList.add('dark'); document.documentElement.classList.remove('light'); if (document.body) { document.body.classList.add('dark'); document.body.classList.remove('light'); } } else { document.documentElement.classList.add('light'); document.documentElement.classList.remove('dark'); if (document.body) { document.body.classList.add('light'); document.body.classList.remove('dark'); } } }">
+    <body data-user-id="{{ Auth::id() }}" class="min-h-screen sombra-surface text-slate-900 dark:text-slate-100 antialiased" x-data="{ sidebarOpen: false, darkMode: localStorage.getItem('theme') === 'dark' }" x-bind:class="{ 'dark': darkMode, 'light': !darkMode }" x-init="() => { $watch('darkMode', value => { document.documentElement.classList.toggle('dark', value); document.documentElement.classList.toggle('light', !value); if (document.body) { document.body.classList.toggle('dark', value); document.body.classList.toggle('light', !value); } localStorage.setItem('theme', value ? 'dark' : 'light'); }); if (darkMode) { document.documentElement.classList.add('dark'); document.documentElement.classList.remove('light'); if (document.body) { document.body.classList.add('dark'); document.body.classList.remove('light'); } } else { document.documentElement.classList.add('light'); document.documentElement.classList.remove('dark'); if (document.body) { document.body.classList.add('light'); document.body.classList.remove('dark'); } } }">
         <x-banner />
 
         <div class="min-h-screen sombra-surface">
@@ -334,9 +334,9 @@
 
                                         <div class="border-t border-slate-200 dark:border-slate-800"></div>
 
-                                        <form method="POST" action="{{ route('logout') }}" x-data>
+                                        <form method="POST" action="{{ route('logout') }}" x-data data-confirmation data-confirm-title="{{ __('Confirm log out') }}" data-confirm-message="{{ __('Are you sure you want to log out?') }}" data-confirm-item="{{ Auth::user()->name }}" data-confirm-label="{{ __('Log Out') }}" data-confirm-variant="neutral">
                                             @csrf
-                                            <x-dropdown-link href="{{ route('logout') }}" @click.prevent="$root.submit();">
+                                            <x-dropdown-link href="{{ route('logout') }}" @click.prevent="$root.requestSubmit();">
                                                 {{ __('Log Out') }}
                                             </x-dropdown-link>
                                         </form>
@@ -363,6 +363,7 @@
             </div>
         </div>
         @stack('modals')
+        <x-action-confirmation />
 
         @livewireScripts
     </body>

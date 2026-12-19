@@ -1,6 +1,12 @@
 <div>
     <!-- Generate API Token -->
-    <x-form-section submit="createApiToken">
+    <x-form-section
+        submit="createApiToken"
+        confirmation-title="{{ __('Create API Token') }}"
+        confirmation-message="{{ __('Create an API token with the selected permissions?') }}"
+        confirmation-confirm-label="{{ __('Create') }}"
+        confirmation-variant="neutral"
+    >
         <x-slot name="title">
             {{ __('Create API Token') }}
         </x-slot>
@@ -13,7 +19,7 @@
             <!-- Token Name -->
             <div class="col-span-6 sm:col-span-4">
                 <x-label for="name" value="{{ __('Token Name') }}" />
-                <x-input id="name" type="text" class="mt-1 block w-full" wire:model="createApiTokenForm.name" autofocus />
+                <x-input id="name" type="text" class="mt-1 block w-full" wire:model="createApiTokenForm.name" data-confirm-detail="{{ __('Token Name') }}" autofocus />
                 <x-input-error for="name" class="mt-2" />
             </div>
 
@@ -25,7 +31,7 @@
                     <div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
                         @foreach (Laravel\Jetstream\Jetstream::$permissions as $permission)
                             <label class="flex items-center">
-                                <x-checkbox wire:model="createApiTokenForm.permissions" :value="$permission"/>
+                                <x-checkbox wire:model="createApiTokenForm.permissions" :value="$permission" data-confirm-detail="{{ __('Permission') }}"/>
                                 <span class="ms-2 text-sm text-gray-600">{{ $permission }}</span>
                             </label>
                         @endforeach
@@ -140,8 +146,22 @@
                 {{ __('Cancel') }}
             </x-secondary-button>
 
-            <x-button class="ms-3" wire:click="updateApiToken" wire:loading.attr="disabled">
-                {{ __('Save') }}
+            <x-button
+                class="ms-3"
+                x-on:click.prevent="$dispatch('somba-confirm-action', {
+                    title: @js(__('API Token Permissions')),
+                    message: @js(__('Changing this token\'s permissions affects the access it grants.')),
+                    confirmLabel: @js(__('Save')),
+                    action: () => $wire.updateApiToken()
+                })"
+                wire:loading.attr="disabled"
+                wire:target="updateApiToken"
+            >
+                <span wire:loading.remove wire:target="updateApiToken">{{ __('Save') }}</span>
+                <span wire:loading.flex wire:target="updateApiToken" class="items-center gap-2">
+                    <span class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true"></span>
+                    {{ __('Processing...') }}
+                </span>
             </x-button>
         </x-slot>
     </x-dialog-modal>
@@ -161,8 +181,12 @@
                 {{ __('Cancel') }}
             </x-secondary-button>
 
-            <x-danger-button class="ms-3" wire:click="deleteApiToken" wire:loading.attr="disabled">
-                {{ __('Delete') }}
+            <x-danger-button class="ms-3" wire:click="deleteApiToken" wire:loading.attr="disabled" wire:target="deleteApiToken">
+                <span wire:loading.remove wire:target="deleteApiToken">{{ __('Delete') }}</span>
+                <span wire:loading.flex wire:target="deleteApiToken" class="items-center gap-2">
+                    <span class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true"></span>
+                    {{ __('Processing...') }}
+                </span>
             </x-danger-button>
         </x-slot>
     </x-confirmation-modal>

@@ -27,7 +27,16 @@
             @enderror
 
             <div class="grid gap-6 lg:grid-cols-[1fr_0.85fr]">
-                <form method="POST" action="{{ route('customer.checkout.store') }}" class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+                <form
+                    method="POST"
+                    action="{{ route('customer.checkout.store') }}"
+                    class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+                    data-confirmation
+                    data-confirm-title="{{ __('Place orders') }}"
+                    data-confirm-message="{{ __('This will place the displayed order(s) with the selected delivery details.') }}"
+                    data-confirm-label="{{ __('Place orders') }}"
+                    data-confirm-variant="neutral"
+                >
                     @csrf
                     <h2 class="text-xl font-bold text-slate-950">{{ __('Where should we deliver?') }}</h2>
                     @php

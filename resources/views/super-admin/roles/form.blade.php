@@ -19,7 +19,17 @@
                 <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $errors->first() }}</div>
             @endif
 
-            <form method="POST" action="{{ $role ? route('super-admin.roles.update', $role) : route('super-admin.roles.store') }}" class="space-y-6">
+            <form
+                method="POST"
+                action="{{ $role ? route('super-admin.roles.update', $role) : route('super-admin.roles.store') }}"
+                class="space-y-6"
+                data-confirmation
+                data-confirm-title="{{ $role ? __('Save permissions') : __('Create role') }}"
+                data-confirm-message="{{ __('Updating these permissions changes access for all members of this role.') }}"
+                data-confirm-item="{{ $role?->name ?? old('name', __('New role')) }}"
+                data-confirm-label="{{ $role ? __('Save permissions') : __('Create role') }}"
+                data-confirm-variant="neutral"
+            >
                 @csrf
                 @if ($role)
                     @method('PUT')
@@ -63,10 +73,10 @@
                         <h2 class="text-lg font-semibold text-slate-900 dark:text-white">{{ __('Assign this role to an account') }}</h2>
                         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ __('This adds the role to an existing account without changing its other roles or password.') }}</p>
                     </div>
-                    <form method="POST" action="{{ route('super-admin.roles.members.store', $role) }}" class="flex flex-col gap-3 sm:flex-row">
+                    <form method="POST" action="{{ route('super-admin.roles.members.store', $role) }}" class="flex flex-col gap-3 sm:flex-row" data-confirmation data-confirm-title="{{ __('Assign role') }}" data-confirm-message="{{ __('Assigning this role changes the account access.') }}" data-confirm-item="{{ $role->name }}" data-confirm-label="{{ __('Assign role') }}" data-confirm-variant="neutral">
                         @csrf
                         <label for="member-email" class="sr-only">{{ __('Email') }}</label>
-                        <input id="member-email" name="email" type="email" required class="sombra-input min-w-0 flex-1 rounded-xl" placeholder="{{ __('Existing account email') }}">
+                        <input id="member-email" name="email" type="email" required data-confirm-detail="{{ __('Email') }}" class="sombra-input min-w-0 flex-1 rounded-xl" placeholder="{{ __('Existing account email') }}">
                         <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">{{ __('Assign role') }}</button>
                     </form>
 
@@ -81,7 +91,7 @@
                                         <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">{{ $member->name }}</td>
                                         <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $member->email }}</td>
                                         <td class="px-4 py-3">
-                                            <form method="POST" action="{{ route('super-admin.roles.members.destroy', [$role, $member]) }}">
+                                            <form method="POST" action="{{ route('super-admin.roles.members.destroy', [$role, $member]) }}" data-confirmation data-confirm-title="{{ __('Remove role') }}" data-confirm-message="{{ __('Removing this role changes the account access.') }}" data-confirm-item="{{ $member->name }} · {{ $role->name }}" data-confirm-label="{{ __('Remove role') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="font-semibold text-red-600 hover:text-red-700 dark:text-red-400">{{ __('Remove role') }}</button>

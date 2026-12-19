@@ -47,4 +47,10 @@ return [
         'redirect' => env('FACEBOOK_REDIRECT_URI', env('APP_URL') . '/auth/facebook/callback'),
     ],
 
+    'cinetpay' => [
+        'api_key' => env('CINETPAY_API_KEY_CD'),
+        'api_password' => env('CINETPAY_API_PASSWORD_CD'),
+        'sandbox' => true,
+    ],
+
 ];

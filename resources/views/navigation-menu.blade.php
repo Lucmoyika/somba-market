@@ -117,11 +117,11 @@
                             <div class="border-t border-gray-200"></div>
 
                             <!-- Authentication -->
-                            <form method="POST" action="{{ route('logout') }}" x-data>
+                            <form method="POST" action="{{ route('logout') }}" x-data data-confirmation data-confirm-title="{{ __('Confirm log out') }}" data-confirm-message="{{ __('Are you sure you want to log out?') }}" data-confirm-item="{{ Auth::user()->name }}" data-confirm-label="{{ __('Log Out') }}" data-confirm-variant="neutral">
                                 @csrf
 
                                 <x-dropdown-link href="{{ route('logout') }}"
-                                         @click.prevent="$root.submit();">
+                                         @click.prevent="$root.requestSubmit();">
                                     {{ __('Log Out') }}
                                 </x-dropdown-link>
                             </form>
@@ -184,11 +184,11 @@
                 @endif
 
                 <!-- Authentication -->
-                <form method="POST" action="{{ route('logout') }}" x-data>
+                <form method="POST" action="{{ route('logout') }}" x-data data-confirmation data-confirm-title="{{ __('Confirm log out') }}" data-confirm-message="{{ __('Are you sure you want to log out?') }}" data-confirm-item="{{ Auth::user()->name }}" data-confirm-label="{{ __('Log Out') }}" data-confirm-variant="neutral">
                     @csrf
 
                     <x-responsive-nav-link href="{{ route('logout') }}"
-                                   @click.prevent="$root.submit();">
+                                   @click.prevent="$root.requestSubmit();">
                         {{ __('Log Out') }}
                     </x-responsive-nav-link>
                 </form>

@@ -29,7 +29,7 @@
                         {{ __('Edit Profile') }}
                     </a>
 
-                    <form method="POST" action="{{ route('logout') }}" class="inline">
+                    <form method="POST" action="{{ route('logout') }}" class="inline" data-confirmation data-confirm-title="{{ __('Confirm log out') }}" data-confirm-message="{{ __('Are you sure you want to log out?') }}" data-confirm-item="{{ auth()->user()->name }}" data-confirm-label="{{ __('Log Out') }}" data-confirm-variant="neutral">
                         @csrf
 
                         <button type="submit" class="text-indigo-600 hover:text-indigo-700 font-semibold">

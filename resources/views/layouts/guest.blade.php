@@ -25,6 +25,7 @@
             </div>
         </div>
 
+        <x-action-confirmation />
         @livewireScripts
     </body>
 </html>

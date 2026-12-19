@@ -13,7 +13,7 @@
                 <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $errors->first() }}</div>
             @endif
 
-            <form method="POST" action="{{ route('super-admin.settings.update') }}" class="space-y-6">
+            <form method="POST" action="{{ route('super-admin.settings.update') }}" class="space-y-6" data-confirmation data-confirm-title="{{ __('Save platform settings') }}" data-confirm-message="{{ __('This saves marketplace settings, including the commission rate used for new orders.') }}" data-confirm-item="{{ __('Commission rate (%)') }}: {{ $settings['commission_rate'] }}% → {{ old('commission_rate', $settings['commission_rate']) }}%" data-confirm-label="{{ __('Save platform settings') }}" data-confirm-variant="neutral">
                 @csrf
                 @method('PUT')
 
@@ -71,7 +71,7 @@
                             @error('commission_rate') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
                     </div>
-                    <p class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{{ __('The commission rate is saved for future order processing; it is not yet applied to sales.') }}</p>
+                    <p class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{{ __('The configured rate applies to item subtotals on new orders. Existing financial snapshots keep their original rate; delivery fees are excluded.') }}</p>
                 </section>
 
                 <div class="flex flex-wrap gap-3">

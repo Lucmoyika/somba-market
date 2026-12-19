@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Actions\Orders\CancelCustomerOrder;
+use App\Events\OrderStatusUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\ProductReview;
@@ -35,7 +36,7 @@ class OrderController extends Controller
     {
         $order = $request->user()
             ->orders()
-            ->with('items')
+            ->with(['items', 'latestPayment'])
             ->whereKey($order->id)
             ->firstOrFail();
         $reviews = ProductReview::query()
@@ -71,12 +72,43 @@ class OrderController extends Controller
 
             if (! $lockedOrder->canBeConfirmedByCustomer()) {
                 throw ValidationException::withMessages([
-                    'order' => __('Only a pending order can be marked as received.'),
+                    'order' => __('Confirm receipt only after the order is ready for pickup or has been delivered.'),
                 ]);
             }
 
+            $deliverySnapshot = null;
+            if ($lockedOrder->delivery_method === 'delivery') {
+                if ($lockedOrder->assigned_delivery_user_id === null || $lockedOrder->delivery_fee === null) {
+                    throw ValidationException::withMessages([
+                        'order' => __('A delivery person and confirmed delivery fee are required to validate this delivery.'),
+                    ]);
+                }
+
+                $deliverySnapshot = $lockedOrder->latestFinancialSnapshot()->first();
+                if ($deliverySnapshot === null || $deliverySnapshot->delivery_fee === null) {
+                    throw ValidationException::withMessages([
+                        'order' => __('A confirmed delivery fee snapshot is required to validate this delivery.'),
+                    ]);
+                }
+            }
+
             $lockedOrder->update(['status' => Order::STATUS_COMPLETED]);
+
+            if ($deliverySnapshot !== null) {
+                $lockedOrder->deliveryFeeEarning()->firstOrCreate(
+                    [],
+                    [
+                        'delivery_user_id' => $lockedOrder->assigned_delivery_user_id,
+                        'validated_by' => $request->user()->id,
+                        'amount' => $deliverySnapshot->delivery_fee,
+                        'currency' => $deliverySnapshot->currency,
+                        'validated_at' => now(),
+                    ],
+                );
+            }
         });
+
+        OrderStatusUpdated::dispatch($order->fresh());
 
         return to_route('customer.orders.show', $order)
             ->with('success', __('You confirmed that you received this order.'));

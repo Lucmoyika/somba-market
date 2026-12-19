@@ -83,6 +83,26 @@ class User extends Authenticatable
         return $this->hasMany(Order::class);
     }
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function assignedDeliveryOrders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'assigned_delivery_user_id');
+    }
+
+    public function deliveryEarnings(): HasMany
+    {
+        return $this->hasMany(DeliveryFeeEarning::class, 'delivery_user_id');
+    }
+
+    public function deliverySettlements(): HasMany
+    {
+        return $this->hasMany(DeliverySettlement::class, 'delivery_user_id');
+    }
+
     public function serviceBookings(): HasMany
     {
         return $this->hasMany(ServiceBooking::class);

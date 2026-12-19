@@ -81,10 +81,14 @@ class Product extends Model
         return $query
             ->where('products.status', self::STATUS_ACTIVE)
             ->where('products.is_demo', false)
+            ->where('products.price', '>', 0)
             ->whereHas('category', fn (Builder $categoryQuery) => $categoryQuery->where('is_active', true))
             ->whereHas('store', function (Builder $storeQuery) {
                 $storeQuery->where('status', Store::STATUS_ACTIVE)
-                    ->whereHas('vendor', fn (Builder $vendorQuery) => $vendorQuery->where('status', Vendor::STATUS_ACTIVE));
+                    ->where('is_demo', false)
+                    ->whereHas('vendor', fn (Builder $vendorQuery) => $vendorQuery
+                        ->where('status', Vendor::STATUS_ACTIVE)
+                        ->where('is_demo', false));
             });
     }
 }

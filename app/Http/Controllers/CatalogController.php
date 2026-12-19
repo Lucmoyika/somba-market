@@ -44,6 +44,7 @@ class CatalogController extends Controller
         $activeSort = $validatedFilters['sort'] ?? 'relevance';
         $cityOptions = Store::query()
             ->where('status', Store::STATUS_ACTIVE)
+            ->where('is_demo', false)
             ->whereHas('vendor', fn ($query) => $query->where('status', Vendor::STATUS_ACTIVE))
             ->whereNotNull('city')
             ->whereHas('products', fn ($query) => $query->availableForPurchase())
@@ -156,7 +157,7 @@ class CatalogController extends Controller
             || $productPaginator->currentPage() > 1
             || (is_string($request->query('category')) && $request->query('category') !== '');
 
-        if ($products === [] && ! $hasActiveFilters) {
+        if ($products === [] && ! $hasActiveFilters && app()->environment(['local', 'testing'])) {
             $products = $this->demoProducts();
         }
 
@@ -343,7 +344,10 @@ class CatalogController extends Controller
         $store = Store::query()
             ->where('slug', $slug)
             ->where('status', Store::STATUS_ACTIVE)
-            ->whereHas('vendor', fn ($query) => $query->where('status', Vendor::STATUS_ACTIVE))
+            ->where('is_demo', false)
+            ->whereHas('vendor', fn ($query) => $query
+                ->where('status', Vendor::STATUS_ACTIVE)
+                ->where('is_demo', false))
             ->firstOrFail();
 
         $products = Product::query()
@@ -397,7 +401,10 @@ class CatalogController extends Controller
         $hasLocation = $location !== null;
         $query = Store::query()
             ->where('stores.status', Store::STATUS_ACTIVE)
-            ->whereHas('vendor', fn ($vendorQuery) => $vendorQuery->where('status', Vendor::STATUS_ACTIVE))
+            ->where('stores.is_demo', false)
+            ->whereHas('vendor', fn ($vendorQuery) => $vendorQuery
+                ->where('status', Vendor::STATUS_ACTIVE)
+                ->where('is_demo', false))
             ->whereHas('products', fn ($productQuery) => $productQuery->availableForPurchase())
             ->withCount(['products as available_products_count' => fn ($productQuery) => $productQuery->availableForPurchase()])
             ->addSelect([

@@ -1,5 +1,10 @@
-@php($cartCount = array_sum(array_map('intval', session('cart', []))))
-@php($unreadNotificationCount = auth()->user()?->unreadNotifications()->count() ?? 0)
+@php
+    $authUser = auth()->user();
+    $cartCount = array_sum(array_map('intval', session('cart', [])));
+    $unreadNotificationCount = $authUser?->unreadNotifications()->count() ?? 0;
+    $messagesRoute = $authUser?->hasRole('vendor') ? 'vendor.messages.index' : 'customer.messages.index';
+    $notificationsRoute = $authUser?->hasRole('vendor') ? 'vendor.notifications.index' : 'customer.notifications.index';
+@endphp
 <div
     x-data="publicTheme"
     x-on:keydown.escape.window="openMenu = null; mobileOpen = false; closeAuth()"
@@ -152,7 +157,7 @@
                             @else
                                 <a href="{{ route('dashboard') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-700">{{ __('My account') }}</a>
                             @endif
-                            <form method="POST" action="{{ route('logout') }}" class="border-t border-slate-100 pt-2">
+                            <form method="POST" action="{{ route('logout') }}" class="border-t border-slate-100 pt-2" data-confirmation data-confirm-title="{{ __('Confirm log out') }}" data-confirm-message="{{ __('Are you sure you want to log out?') }}" data-confirm-item="{{ auth()->user()->name }}" data-confirm-label="{{ __('Log Out') }}" data-confirm-variant="neutral">
                                 @csrf
                                 <button type="submit" class="w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-950">{{ __('Log Out') }}</button>
                             </form>
@@ -203,6 +208,25 @@
                 </div>
             </div>
 
+            @auth
+                @if ($authUser->hasAnyRole(['customer', 'vendor']))
+                    <div class="hidden items-center gap-1 lg:flex">
+                        <a href="{{ route($messagesRoute) }}" aria-label="{{ __('Messages') }}" title="{{ __('Messages') }}" class="relative flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.4 8.4 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8A8.5 8.5 0 018.7 3.9a8.4 8.4 0 013.8-.9h.5a8.5 8.5 0 018 8v.5Z"/></svg>
+                            @if ($unreadNotificationCount > 0)
+                                <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-[10px] font-extrabold text-white">{{ $unreadNotificationCount }}</span>
+                            @endif
+                        </a>
+                        <a href="{{ route($notificationsRoute) }}" aria-label="{{ __('Notifications') }}" title="{{ __('Notifications') }}" class="relative flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                            @if ($unreadNotificationCount > 0)
+                                <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-[10px] font-extrabold text-white">{{ $unreadNotificationCount }}</span>
+                            @endif
+                        </a>
+                    </div>
+                @endif
+            @endauth
+
             <button type="button" x-on:click="toggleTheme()" x-bind:aria-label="dark ? @js(__('Switch to light theme')) : @js(__('Switch to dark theme'))" x-bind:title="dark ? @js(__('Switch to light theme')) : @js(__('Switch to dark theme'))" class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-orange-100 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50">
                 <svg x-show="!dark" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
                 <svg x-show="dark" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.9 13A8.5 8.5 0 0111 3.1 8.7 8.7 0 1020.9 13Z"/></svg>
@@ -247,12 +271,25 @@
                     <button type="button" x-on:click="openAuth('register')" class="rounded-lg bg-orange-500 px-3 py-2 text-sm font-bold text-white">{{ __('Create account') }}</button>
                 @endguest
                 @auth
+                    @if ($authUser->hasAnyRole(['customer', 'vendor']))
+                        <div class="grid w-full grid-cols-2 gap-2 border-b border-slate-100 pb-3">
+                            <a href="{{ route($messagesRoute) }}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-50 px-3 py-2.5 text-sm font-bold text-orange-800">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.4 8.4 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8A8.5 8.5 0 018.7 3.9a8.4 8.4 0 013.8-.9h.5a8.5 8.5 0 018 8v.5Z"/></svg>
+                                {{ __('Messages') }}
+                                @if ($unreadNotificationCount > 0)<span class="rounded-full bg-orange-600 px-1.5 py-0.5 text-[10px] text-white">{{ $unreadNotificationCount }}</span>@endif
+                            </a>
+                            <a href="{{ route($notificationsRoute) }}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-3 py-2.5 text-sm font-bold text-slate-800">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                                {{ __('Notifications') }}
+                                @if ($unreadNotificationCount > 0)<span class="rounded-full bg-orange-600 px-1.5 py-0.5 text-[10px] text-white">{{ $unreadNotificationCount }}</span>@endif
+                            </a>
+                        </div>
+                    @endif
                     @if (auth()->user()->hasAnyRole(['super_admin', 'admin', 'delivery', 'support']))
                         <a href="{{ route('dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My account') }}</a>
                     @elseif (auth()->user()->hasRole('customer'))
                         <a href="{{ route('customer.dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My account') }}</a>
                         <a href="{{ route('customer.orders.index') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My orders') }}</a>
-                        <a href="{{ route('customer.notifications.index') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Notifications') }} @if ($unreadNotificationCount) ({{ $unreadNotificationCount }}) @endif</a>
                         @if (auth()->user()->hasRole('vendor'))
                             <a href="{{ route('vendor.dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Seller center') }}</a>
                         @else
@@ -263,11 +300,8 @@
                         @endif
                     @else
                         <a href="{{ route('dashboard') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('My account') }}</a>
-                        @if (auth()->user()->hasRole('vendor'))
-                            <a href="{{ route('vendor.notifications.index') }}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">{{ __('Notifications') }} @if ($unreadNotificationCount) ({{ $unreadNotificationCount }}) @endif</a>
-                        @endif
                     @endif
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('logout') }}" data-confirmation data-confirm-title="{{ __('Confirm log out') }}" data-confirm-message="{{ __('Are you sure you want to log out?') }}" data-confirm-item="{{ auth()->user()->name }}" data-confirm-label="{{ __('Log Out') }}" data-confirm-variant="neutral">
                         @csrf
                         <button type="submit" class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">{{ __('Log Out') }}</button>
                     </form>
@@ -368,4 +402,5 @@
             </section>
         </div>
     @endguest
+    <x-action-confirmation />
 </div>

@@ -28,7 +28,7 @@
                     <p class="mt-2 text-sm text-slate-500">{{ $service->booking_mode === 'direct' ? __('Direct booking') : ($service->booking_mode === 'both' ? __('Quote or direct booking') : __('Request a quote')) }}</p>
                     <div class="mt-auto flex flex-wrap gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
                         <a href="{{ route('vendor.services.edit', $service) }}" class="font-semibold text-indigo-600 hover:text-indigo-800">{{ __('Edit') }}</a>
-                        <form method="POST" action="{{ route('vendor.services.destroy', $service) }}" onsubmit="return confirm(@js(__('Remove this service from public listings?')))">
+                        <form method="POST" action="{{ route('vendor.services.destroy', $service) }}" data-confirmation data-confirm-title="{{ __('Unpublish service') }}" data-confirm-message="{{ __('This action removes the service from public listings.') }}" data-confirm-item="{{ $service->name }}" data-confirm-label="{{ __('Unpublish') }}">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="font-semibold text-rose-600 hover:text-rose-800">{{ __('Unpublish') }}</button>

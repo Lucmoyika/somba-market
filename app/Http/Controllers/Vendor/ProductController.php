@@ -116,7 +116,7 @@ class ProductController extends Controller
             'sku' => ['nullable', 'string', 'max:255', Rule::unique('products', 'sku')
                 ->where('store_id', $storeId)
                 ->ignore($product?->id)],
-            'price' => ['required', 'numeric', 'min:0'],
+            'price' => ['required', 'numeric', 'min:0.01'],
             'stock' => ['required', 'integer', 'min:0'],
             'image_url' => ['nullable', 'url', 'max:2048'],
             'gallery_images' => ['nullable', 'array', 'max:4'],

@@ -54,6 +54,7 @@ class MarketplaceDemoSeeder extends Seeder
                     'latitude' => -1.6792,
                     'longitude' => 29.2228,
                     'status' => Store::STATUS_ACTIVE,
+                    'is_demo' => true,
                 ]
             ),
             'fashion' => $this->createStore(
@@ -122,11 +123,12 @@ class MarketplaceDemoSeeder extends Seeder
                     'somba-test-urban-backpack' => 'Sac à dos urbain',
                 },
                 'description' => 'Produit de démonstration pour tester le catalogue et le parcours de commande.',
+                    'is_demo' => true,
             ]);
         });
 
         foreach ($products as $product) {
-            Product::firstOrCreate(
+            Product::updateOrCreate(
                 ['slug' => $product['slug']],
                 [
                     'store_id' => $stores[$product['store']]->id,
@@ -138,7 +140,7 @@ class MarketplaceDemoSeeder extends Seeder
                     'currency' => 'CDF',
                     'stock' => $product['stock'],
                     'image_url' => 'https://images.unsplash.com/'.$product['image'],
-                    'is_demo' => false,
+                    'is_demo' => true,
                     'is_featured' => false,
                     'status' => Product::STATUS_ACTIVE,
                 ]
@@ -224,6 +226,7 @@ class MarketplaceDemoSeeder extends Seeder
                 'phone' => $phone,
                 'email' => $email,
                 'status' => Vendor::STATUS_ACTIVE,
+                'is_demo' => true,
             ]
         );
 
@@ -241,6 +244,7 @@ class MarketplaceDemoSeeder extends Seeder
                 'latitude' => $latitude,
                 'longitude' => $longitude,
                 'status' => Store::STATUS_ACTIVE,
+                'is_demo' => true,
             ]
         );
     }

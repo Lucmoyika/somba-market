@@ -47,7 +47,7 @@
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
                                         <a href="{{ route('vendor.products.edit', $product) }}" class="text-indigo-600 hover:text-indigo-800">{{ __('Edit') }}</a>
                                         @if ($product->status !== 'active')
-                                            <form method="POST" action="{{ route('vendor.products.destroy', $product) }}" onsubmit="return confirm(@js(__('Delete this product?')))">
+                                            <form method="POST" action="{{ route('vendor.products.destroy', $product) }}" data-confirmation data-confirm-title="{{ __('Delete product') }}" data-confirm-message="{{ __('This action cannot be undone.') }}" data-confirm-item="{{ $product->name }}" data-confirm-label="{{ __('Delete') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="text-rose-600 hover:text-rose-800">{{ __('Delete') }}</button>

@@ -17,6 +17,7 @@ class Category extends Model
         'slug',
         'description',
         'is_active',
+        'is_store_category',
     ];
 
     protected function casts(): array
@@ -24,6 +25,7 @@ class Category extends Model
         return [
             'parent_id' => 'integer',
             'is_active' => 'boolean',
+            'is_store_category' => 'boolean',
         ];
     }
 
@@ -40,5 +42,10 @@ class Category extends Model
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    public function stores(): HasMany
+    {
+        return $this->hasMany(Store::class);
     }
 }

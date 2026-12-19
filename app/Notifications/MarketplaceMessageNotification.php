@@ -4,11 +4,15 @@ namespace App\Notifications;
 
 use App\Models\MarketplaceMessage;
 use Illuminate\Bus\Queueable;
+use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Queue\SerializesModels;
 
-class MarketplaceMessageNotification extends Notification
+class MarketplaceMessageNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use SerializesModels;
 
     public function __construct(
         private readonly MarketplaceMessage $message,
@@ -19,7 +23,7 @@ class MarketplaceMessageNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', 'broadcast'];
     }
 
     public function toDatabase(object $notifiable): array
@@ -33,5 +37,10 @@ class MarketplaceMessageNotification extends Notification
             'sender_name' => $this->message->sender->name,
             'url' => route($routeName, $this->threadId, false),
         ];
+    }
+
+    public function toBroadcast(object $notifiable): BroadcastMessage
+    {
+        return new BroadcastMessage($this->toDatabase($notifiable));
     }
 }

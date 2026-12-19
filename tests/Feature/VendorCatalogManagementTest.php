@@ -25,12 +25,18 @@ class VendorCatalogManagementTest extends TestCase
     public function test_vendor_can_create_and_update_owned_stores_for_admin_review(): void
     {
         [$user, $vendor] = $this->makeVendor();
+        $category = $this->makeCategory();
+        $category->update(['is_store_category' => true]);
 
         $this->actingAs($user)
             ->post(route('vendor.stores.store'), [
                 'name' => 'Marché de Goma',
+                'category_id' => $category->id,
                 'description' => 'Produits locaux.',
                 'city' => 'Goma',
+                'province' => 'Nord-Kivu',
+                'commune' => 'Goma',
+                'neighborhood' => 'Centre',
                 'latitude' => '-1.6792',
                 'longitude' => '29.2228',
             ])
@@ -47,7 +53,11 @@ class VendorCatalogManagementTest extends TestCase
         $this->actingAs($user)
             ->put(route('vendor.stores.update', $store), [
                 'name' => 'Marché central',
+                'category_id' => $category->id,
                 'city' => 'Goma',
+                'province' => 'Nord-Kivu',
+                'commune' => 'Goma',
+                'neighborhood' => 'Centre',
                 'latitude' => '-1.6800',
                 'longitude' => '29.2200',
                 'status' => Store::STATUS_ACTIVE,
@@ -86,6 +96,37 @@ class VendorCatalogManagementTest extends TestCase
                 'latitude' => 0.1,
             ])
             ->assertSessionHasErrors('longitude');
+    }
+
+    public function test_new_store_requires_an_active_business_category_and_required_location(): void
+    {
+        [$user, $vendor] = $this->makeVendor();
+        $productCategory = $this->makeCategory();
+
+        $this->actingAs($user)
+            ->from(route('vendor.stores.create'))
+            ->post(route('vendor.stores.store'), [
+                'name' => 'Boutique sans catégorie commerciale',
+                'category_id' => $productCategory->id,
+                'city' => 'Kinshasa',
+                'province' => 'Kinshasa',
+                'commune' => 'Gombe',
+                'neighborhood' => 'Centre',
+            ])
+            ->assertRedirect(route('vendor.stores.create'))
+            ->assertSessionHasErrors('category_id');
+
+        $productCategory->update(['is_store_category' => true]);
+
+        $this->post(route('vendor.stores.store'), [
+            'name' => 'Boutique sans quartier',
+            'category_id' => $productCategory->id,
+            'city' => 'Kinshasa',
+            'province' => 'Kinshasa',
+            'commune' => 'Gombe',
+        ])->assertSessionHasErrors('neighborhood');
+
+        $this->assertSame(0, $vendor->stores()->count());
     }
 
     public function test_vendor_can_only_see_and_manage_own_stores_and_products(): void
@@ -166,6 +207,31 @@ class VendorCatalogManagementTest extends TestCase
             'price' => 1000,
             'stock' => 1,
         ])->assertNotFound();
+    }
+
+    public function test_vendor_cannot_submit_a_product_with_a_zero_price(): void
+    {
+        [$user, $vendor] = $this->makeVendor();
+        $store = $vendor->stores()->create([
+            'name' => 'Boutique à prix valide',
+            'slug' => 'boutique-prix-valide',
+            'status' => Store::STATUS_ACTIVE,
+        ]);
+        $category = $this->makeCategory();
+
+        $this->actingAs($user)
+            ->from(route('vendor.products.create'))
+            ->post(route('vendor.products.store'), [
+                'store_id' => $store->id,
+                'category_id' => $category->id,
+                'name' => 'Produit sans prix',
+                'price' => 0,
+                'stock' => 10,
+            ])
+            ->assertRedirect(route('vendor.products.create'))
+            ->assertSessionHasErrors('price');
+
+        $this->assertDatabaseMissing('products', ['slug' => 'produit-sans-prix']);
     }
 
     public function test_vendor_can_add_a_product_brand_and_gallery_for_the_public_detail_page(): void

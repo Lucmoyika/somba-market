@@ -17,6 +17,12 @@
         {{ __('Catégorie active et visible dans le catalogue') }}
     </label>
 
+    <label class="flex items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-200">
+        <input type="hidden" name="is_store_category" value="0">
+        <input type="checkbox" name="is_store_category" value="1" @checked(old('is_store_category', $category->is_store_category)) class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+        {{ __('Business activity category') }}
+    </label>
+
     <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-5 dark:border-slate-800">
         <button type="submit" class="sombra-btn-primary rounded-xl">{{ $submitLabel }}</button>
         <a href="{{ route('admin.categories.index') }}" class="sombra-btn-secondary rounded-xl">{{ __('Annuler') }}</a>

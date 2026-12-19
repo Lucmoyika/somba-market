@@ -30,6 +30,7 @@
                         <tr>
                             <th scope="col" class="px-5 py-4">{{ __('Catégorie') }}</th>
                             <th scope="col" class="px-5 py-4">{{ __('Produits') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Business activity category') }}</th>
                             <th scope="col" class="px-5 py-4">{{ __('Statut') }}</th>
                             <th scope="col" class="px-5 py-4 text-right">{{ __('Actions') }}</th>
                         </tr>
@@ -43,6 +44,14 @@
                                 </td>
                                 <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">{{ $category->products_count }}</td>
                                 <td class="px-5 py-4">
+                                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $category->is_store_category ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600' }}">
+                                        {{ $category->is_store_category ? __('Yes') : __('No') }}
+                                    </span>
+                                    @if ($category->stores_count)
+                                        <p class="mt-1 text-xs text-slate-500">{{ trans_choice('store', $category->stores_count, ['count' => $category->stores_count]) }}</p>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-4">
                                     <span class="rounded-full px-3 py-1 text-xs font-bold {{ $category->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">
                                         {{ $category->is_active ? __('Category active') : __('Category inactive') }}
                                     </span>
@@ -50,8 +59,8 @@
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
                                         <a href="{{ route('admin.categories.edit', $category) }}" class="text-indigo-600 hover:text-indigo-800">{{ __('Modifier') }}</a>
-                                        @if ($category->products_count === 0)
-                                            <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" onsubmit="return confirm(@js(__('Supprimer cette catégorie ?')))">
+                                        @if ($category->products_count === 0 && $category->stores_count === 0)
+                                            <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" data-confirmation data-confirm-title="{{ __('Delete category') }}" data-confirm-message="{{ __('This action cannot be undone.') }}" data-confirm-item="{{ $category->name }}" data-confirm-label="{{ __('Delete') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="text-rose-600 hover:text-rose-800">{{ __('Supprimer') }}</button>
@@ -62,7 +71,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-5 py-14 text-center">
+                                <td colspan="5" class="px-5 py-14 text-center">
                                     <p class="font-bold text-slate-900 dark:text-white">{{ __('Aucune catégorie') }}</p>
                                     <p class="mt-1 text-sm text-slate-500">{{ __('Créez une catégorie pour organiser les produits.') }}</p>
                                 </td>

@@ -165,8 +165,18 @@ class CustomerServiceBookingTest extends TestCase
         $this->post($customerThread, ['body' => 'Can you visit this week?'])
             ->assertRedirect();
 
+        $this->get(route('customer.messages.index'))
+            ->assertOk()
+            ->assertSee('Can you visit this week?');
+
         $vendorNotification = $this->vendorUser->notifications()->firstOrFail();
         $this->assertSame(parse_url($vendorThread, PHP_URL_PATH), $vendorNotification->data['url']);
+
+        $this->actingAs($this->vendorUser)
+            ->withSession(['locale' => 'en'])
+            ->get(route('vendor.messages.index'))
+            ->assertOk()
+            ->assertSee('Can you visit this week?');
 
         $this->actingAs($this->vendorUser)
             ->withSession(['locale' => 'en'])
@@ -185,6 +195,10 @@ class CustomerServiceBookingTest extends TestCase
             ->get(route('customer.notifications.index'))
             ->assertOk();
 
+        $this->get(route('customer.messages.index'))
+            ->assertOk()
+            ->assertSee('aria-label="Unread messages" title="Unread messages" class="rounded-full bg-orange-600 px-2 py-0.5 text-xs font-bold text-white">1</span>', false);
+
         $this->post(route('customer.notifications.read', $customerNotification))
             ->assertRedirect($customerThread);
         $this->assertNotNull($customerNotification->fresh()->read_at);
@@ -198,6 +212,10 @@ class CustomerServiceBookingTest extends TestCase
         $this->actingAs($otherCustomer)
             ->get($customerThread)
             ->assertNotFound();
+
+        $this->get(route('customer.messages.index'))
+            ->assertOk()
+            ->assertDontSee('Yes, I am available on Friday.');
 
         $this->assertDatabaseCount('marketplace_messages', 2);
     }

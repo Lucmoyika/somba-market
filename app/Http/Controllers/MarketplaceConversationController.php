@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\MarketplaceMessageSent;
 use App\Models\MarketplaceMessage;
 use App\Models\Order;
 use App\Models\ServiceBooking;
@@ -14,6 +15,60 @@ use Illuminate\Support\Facades\DB;
 
 class MarketplaceConversationController extends Controller
 {
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $isVendor = $user->hasRole('vendor');
+        abort_unless($isVendor || $user->hasRole('customer'), 403);
+
+        $orders = Order::query()
+            ->whereHas('messages')
+            ->with('latestMessage.sender')
+            ->withCount([
+                'messages as unread_messages_count' => fn ($query) => $query
+                    ->where('sender_id', '!=', $user->id)
+                    ->whereNull('read_at'),
+            ])
+            ->withMax('messages', 'created_at');
+
+        if ($isVendor) {
+            $orders->whereHas('store.vendor', fn ($query) => $query->where('user_id', $user->id));
+        } else {
+            $orders->where('user_id', $user->id);
+        }
+
+        $orders = $orders
+            ->orderByDesc('messages_max_created_at')
+            ->paginate(10, ['*'], 'orders_page')
+            ->withQueryString();
+
+        $serviceBookings = ServiceBooking::query()
+            ->whereHas('messages')
+            ->with(['latestMessage.sender', 'service.store'])
+            ->withCount([
+                'messages as unread_messages_count' => fn ($query) => $query
+                    ->where('sender_id', '!=', $user->id)
+                    ->whereNull('read_at'),
+            ])
+            ->withMax('messages', 'created_at');
+
+        if ($isVendor) {
+            $serviceBookings->whereHas(
+                'service.store.vendor',
+                fn ($query) => $query->where('user_id', $user->id),
+            );
+        } else {
+            $serviceBookings->where('user_id', $user->id);
+        }
+
+        $serviceBookings = $serviceBookings
+            ->orderByDesc('messages_max_created_at')
+            ->paginate(10, ['*'], 'services_page')
+            ->withQueryString();
+
+        return view('messages.index', compact('orders', 'serviceBookings', 'isVendor'));
+    }
+
     public function order(Request $request, Order $order): View
     {
         $order = $this->authorizedOrder($request, $order);
@@ -114,6 +169,8 @@ class MarketplaceConversationController extends Controller
 
         return view('messages.thread', [
             'messages' => $messages,
+            'threadId' => $threadId,
+            'threadType' => str_starts_with($threadKey, 'order:') ? 'order' : 'service',
             'title' => $title,
             'otherParty' => $otherParty,
             'postRoute' => $postRoute,
@@ -133,15 +190,16 @@ class MarketplaceConversationController extends Controller
         ]);
         $threadKey = ($threadType === 'order' ? 'order:' : 'service:').$threadId;
 
-        DB::transaction(function () use ($request, $recipient, $thread, $threadType, $threadId, $threadKey, $validated): void {
-            $message = MarketplaceMessage::query()->create([
+        $message = DB::transaction(function () use ($request, $thread, $validated): MarketplaceMessage {
+            return MarketplaceMessage::query()->create([
                 'sender_id' => $request->user()->id,
                 ...$thread,
                 'body' => trim($validated['body']),
             ]);
-
-            $recipient->notify(new MarketplaceMessageNotification($message, $threadKey, $threadType, $threadId));
         });
+        $message->loadMissing('sender');
+        $recipient->notify(new MarketplaceMessageNotification($message, $threadKey, $threadType, $threadId));
+        MarketplaceMessageSent::dispatch($message);
 
         return back()->with('success', __('Your message has been sent.'));
     }

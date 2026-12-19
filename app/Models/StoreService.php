@@ -75,6 +75,9 @@ class StoreService extends Model
             ->where('store_services.status', self::STATUS_ACTIVE)
             ->whereHas('store', fn (Builder $storeQuery) => $storeQuery
                 ->where('status', Store::STATUS_ACTIVE)
-                ->whereHas('vendor', fn (Builder $vendorQuery) => $vendorQuery->where('status', Vendor::STATUS_ACTIVE)));
+                ->where('is_demo', false)
+                ->whereHas('vendor', fn (Builder $vendorQuery) => $vendorQuery
+                    ->where('status', Vendor::STATUS_ACTIVE)
+                    ->where('is_demo', false)));
     }
 }

@@ -47,13 +47,13 @@
                                 @endif
                             </div>
                             @if ($booking->status === \App\Models\ServiceBooking::STATUS_QUOTED && $booking->quote_valid_until?->isFuture())
-                                <form method="POST" action="{{ route('customer.service-bookings.accept-quote', $booking) }}">@csrf<button class="sombra-btn-primary rounded-lg px-3 py-2 text-sm">{{ __('Accept quote') }}</button></form>
+                                <form method="POST" action="{{ route('customer.service-bookings.accept-quote', $booking) }}" data-confirmation data-confirm-title="{{ __('Accept quote') }}" data-confirm-message="{{ __('Accepting the quote confirms the listed price and service request.') }}" data-confirm-item="{{ $booking->service->name }} · {{ $booking->provider_amount }} {{ $booking->provider_currency }}" data-confirm-label="{{ __('Accept quote') }}" data-confirm-variant="neutral">@csrf<button class="sombra-btn-primary rounded-lg px-3 py-2 text-sm">{{ __('Accept quote') }}</button></form>
                             @endif
                             @if ($booking->status === \App\Models\ServiceBooking::STATUS_PENDING)
-                                <form method="POST" action="{{ route('customer.service-bookings.cancel', $booking) }}">@csrf<button class="rounded-lg border border-rose-200 px-3 py-2 text-sm font-bold text-rose-700 hover:bg-rose-50">{{ __('Cancel request') }}</button></form>
+                                <form method="POST" action="{{ route('customer.service-bookings.cancel', $booking) }}" data-confirmation data-confirm-title="{{ __('Cancel request') }}" data-confirm-message="{{ __('Cancel this service request?') }}" data-confirm-item="{{ $booking->service->name }}" data-confirm-label="{{ __('Cancel request') }}">@csrf<button class="rounded-lg border border-rose-200 px-3 py-2 text-sm font-bold text-rose-700 hover:bg-rose-50">{{ __('Cancel request') }}</button></form>
                             @endif
                             @if ($booking->status === \App\Models\ServiceBooking::STATUS_QUOTED)
-                                <form method="POST" action="{{ route('customer.service-bookings.cancel', $booking) }}">@csrf<button class="rounded-lg border border-rose-200 px-3 py-2 text-sm font-bold text-rose-700 hover:bg-rose-50">{{ __('Decline quote') }}</button></form>
+                                <form method="POST" action="{{ route('customer.service-bookings.cancel', $booking) }}" data-confirmation data-confirm-title="{{ __('Decline quote') }}" data-confirm-message="{{ __('Declining this quote closes the service request.') }}" data-confirm-item="{{ $booking->service->name }}" data-confirm-label="{{ __('Decline quote') }}">@csrf<button class="rounded-lg border border-rose-200 px-3 py-2 text-sm font-bold text-rose-700 hover:bg-rose-50">{{ __('Decline quote') }}</button></form>
                             @endif
                         </article>
                     @endforeach

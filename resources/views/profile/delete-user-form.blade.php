@@ -44,8 +44,12 @@
                     {{ __('Cancel') }}
                 </x-secondary-button>
 
-                <x-danger-button class="ms-3" wire:click="deleteUser" wire:loading.attr="disabled">
-                    {{ __('Delete Account') }}
+                <x-danger-button class="ms-3" wire:click="deleteUser" wire:loading.attr="disabled" wire:target="deleteUser">
+                    <span wire:loading.remove wire:target="deleteUser">{{ __('Delete Account') }}</span>
+                    <span wire:loading.flex wire:target="deleteUser" class="items-center gap-2">
+                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true"></span>
+                        {{ __('Processing...') }}
+                    </span>
                 </x-danger-button>
             </x-slot>
         </x-dialog-modal>

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\StoreController as AdminStoreController;
+use App\Http\Controllers\Admin\VendorApplicationAttachmentController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
@@ -12,19 +13,25 @@ use App\Http\Controllers\Customer\DashboardController as CustomerDashboardContro
 use App\Http\Controllers\Customer\AddressController as CustomerAddressController;
 use App\Http\Controllers\Customer\FavoriteController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
+use App\Http\Controllers\Customer\PaymentController as CustomerPaymentController;
 use App\Http\Controllers\Customer\ProductReviewController;
 use App\Http\Controllers\MarketplaceConversationController;
 use App\Http\Controllers\MarketplaceNotificationController;
 use App\Http\Controllers\Customer\ServiceBookingController;
 use App\Http\Controllers\Customer\VendorApplicationController;
+use App\Http\Controllers\Customer\VendorApplicationProductController;
 use App\Http\Controllers\Delivery\DashboardController as DeliveryDashboardController;
+use App\Http\Controllers\Delivery\OrderController as DeliveryOrderController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SuperAdmin\AdminController as SuperAdminAdminController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\FinanceController as SuperAdminFinanceController;
 use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use App\Http\Controllers\SuperAdmin\SettingsController as SuperAdminSettingsController;
 use App\Http\Controllers\Support\DashboardController as SupportDashboardController;
 use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
+use App\Http\Controllers\Vendor\OrderController as VendorOrderController;
+use App\Http\Controllers\Vendor\CatalogImportController as VendorCatalogImportController;
 use App\Http\Controllers\Vendor\ProductController as VendorProductController;
 use App\Http\Controllers\Vendor\ServiceController as VendorServiceController;
 use App\Http\Controllers\Vendor\ServiceBookingController as VendorServiceBookingController;
@@ -160,6 +167,30 @@ Route::middleware([
             Route::patch('/products/{product}/activate', [AdminProductController::class, 'activate'])->middleware('permission:products.moderate')->name('products.activate');
             Route::patch('/products/{product}/archive', [AdminProductController::class, 'archive'])->middleware('permission:products.moderate')->name('products.archive');
             Route::patch('/products/{product}/featured', [AdminProductController::class, 'toggleFeatured'])->middleware('permission:products.moderate')->name('products.featured');
+            Route::get('/vendor-applications/attachments/{attachment}', [VendorApplicationAttachmentController::class, 'download'])
+                ->middleware(['role:admin|super_admin', 'permission:vendors.view'])
+                ->name('vendor-applications.attachments.download');
+            Route::get('/finance', [SuperAdminFinanceController::class, 'index'])
+                ->middleware('permission:payments.view')
+                ->name('finance.index');
+            Route::post('/finance/settlements', [SuperAdminFinanceController::class, 'createSettlement'])
+                ->middleware('permission:payments.manage')
+                ->name('finance.settlements.store');
+            Route::patch('/finance/settlements/{settlement}', [SuperAdminFinanceController::class, 'updateSettlement'])
+                ->middleware('permission:payments.manage')
+                ->name('finance.settlements.update');
+            Route::post('/finance/delivery-settlements', [SuperAdminFinanceController::class, 'createDeliverySettlement'])
+                ->middleware('permission:payments.manage')
+                ->name('finance.delivery-settlements.store');
+            Route::patch('/finance/delivery-settlements/{settlement}', [SuperAdminFinanceController::class, 'updateDeliverySettlement'])
+                ->middleware('permission:payments.manage')
+                ->name('finance.delivery-settlements.update');
+            Route::post('/finance/orders/{order}/refunds', [SuperAdminFinanceController::class, 'createRefund'])
+                ->middleware('permission:payments.manage')
+                ->name('finance.refunds.store');
+            Route::patch('/finance/refunds/{refund}', [SuperAdminFinanceController::class, 'updateRefund'])
+                ->middleware('permission:payments.manage')
+                ->name('finance.refunds.update');
         });
 
     Route::prefix('super-admin')
@@ -192,8 +223,15 @@ Route::middleware([
         ->middleware('role:vendor')
         ->group(function () {
             Route::get('/dashboard', VendorDashboardController::class)->name('dashboard');
+            Route::get('/messages', [MarketplaceConversationController::class, 'index'])->name('messages.index');
             Route::get('/notifications', [MarketplaceNotificationController::class, 'index'])->name('notifications.index');
             Route::post('/notifications/{notification}/read', [MarketplaceNotificationController::class, 'read'])->name('notifications.read');
+            Route::get('/orders', [VendorOrderController::class, 'index'])->name('orders.index');
+            Route::patch('/orders/{order}/status', [VendorOrderController::class, 'updateStatus'])->name('orders.status');
+            Route::patch('/orders/{order}/delivery-assignment', [VendorOrderController::class, 'assignDeliveryUser'])->name('orders.delivery-assignment');
+            Route::get('/catalog-imports', [VendorCatalogImportController::class, 'index'])->name('catalog-imports.index');
+            Route::post('/catalog-imports/preview', [VendorCatalogImportController::class, 'preview'])->name('catalog-imports.preview');
+            Route::post('/catalog-imports/{catalogImport}/confirm', [VendorCatalogImportController::class, 'confirm'])->name('catalog-imports.confirm');
             Route::get('/orders/{order}/messages', [MarketplaceConversationController::class, 'order'])->name('messages.order');
             Route::post('/orders/{order}/messages', [MarketplaceConversationController::class, 'sendOrder'])->name('messages.order.store');
             Route::resource('stores', VendorStoreController::class)->except('show');
@@ -221,6 +259,7 @@ Route::middleware([
         ->middleware('role:customer')
         ->group(function () {
             Route::get('/dashboard', CustomerDashboardController::class)->name('dashboard');
+            Route::get('/messages', [MarketplaceConversationController::class, 'index'])->name('messages.index');
             Route::get('/notifications', [MarketplaceNotificationController::class, 'index'])->name('notifications.index');
             Route::post('/notifications/{notification}/read', [MarketplaceNotificationController::class, 'read'])->name('notifications.read');
             Route::get('/addresses', [CustomerAddressController::class, 'index'])->name('addresses.index');
@@ -233,6 +272,9 @@ Route::middleware([
             Route::delete('/favorites/{type}/{slug}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
             Route::get('/vendor-application', [VendorApplicationController::class, 'create'])->name('vendor-application.create');
             Route::post('/vendor-application', [VendorApplicationController::class, 'store'])->name('vendor-application.store');
+            Route::put('/vendor-application', [VendorApplicationController::class, 'update'])->name('vendor-application.update');
+            Route::post('/vendor-application/products', [VendorApplicationProductController::class, 'store'])->name('vendor-application.products.store');
+            Route::put('/vendor-application/products/{product}', [VendorApplicationProductController::class, 'update'])->name('vendor-application.products.update');
             Route::get('/orders', [CustomerOrderController::class, 'index'])
                 ->middleware('permission:orders.view')
                 ->name('orders.index');
@@ -247,6 +289,11 @@ Route::middleware([
             Route::post('/orders/{order}/received', [CustomerOrderController::class, 'confirmReceipt'])
                 ->middleware('permission:orders.view')
                 ->name('orders.received');
+            Route::post('/orders/{order}/payments', [CustomerPaymentController::class, 'store'])
+                ->middleware('permission:orders.create')
+                ->name('orders.payments.store');
+            Route::get('/payments/{payment}/return', [CustomerPaymentController::class, 'return'])
+                ->name('payments.return');
             Route::post('/orders/{order}/products/{product}/review', [ProductReviewController::class, 'store'])
                 ->middleware('permission:orders.view')
                 ->name('orders.products.reviews.store');
@@ -269,6 +316,8 @@ Route::middleware([
         ->middleware('role:delivery')
         ->group(function () {
             Route::get('/dashboard', DeliveryDashboardController::class)->name('dashboard');
+            Route::get('/orders', [DeliveryOrderController::class, 'index'])->name('orders.index');
+            Route::patch('/orders/{order}/status', [DeliveryOrderController::class, 'updateStatus'])->name('orders.status');
         });
 
     Route::prefix('support')

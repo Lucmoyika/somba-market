@@ -362,7 +362,7 @@
                         </form>
 
                         @if ($hasLocation)
-                            <form method="POST" action="{{ route('catalog.location.destroy') }}" x-on:submit="disableLocation()">
+                            <form method="POST" action="{{ route('catalog.location.destroy') }}" data-confirmation data-confirm-title="{{ __('Clear saved location') }}" data-confirm-message="{{ __('This removes your saved location and pauses automatic location detection.') }}" data-confirm-item="{{ $activeCity }}" data-confirm-label="{{ __('Clear location') }}" x-on:submit="if (!$event.defaultPrevented) disableLocation()">
                                 @csrf
                                 @method('DELETE')
                                 <input type="hidden" name="city" value="{{ $activeCity }}">

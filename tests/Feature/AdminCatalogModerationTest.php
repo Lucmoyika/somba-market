@@ -70,6 +70,25 @@ class AdminCatalogModerationTest extends TestCase
         ]);
     }
 
+    public function test_store_without_business_category_or_complete_location_cannot_be_activated(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $store = $this->makeStore(Vendor::STATUS_ACTIVE, Store::STATUS_PENDING);
+        $store->update(['category_id' => null, 'neighborhood' => null]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.stores.index'))
+            ->patch(route('admin.stores.activate', $store))
+            ->assertRedirect(route('admin.stores.index'))
+            ->assertSessionHasErrors('store');
+
+        $this->assertDatabaseHas('stores', [
+            'id' => $store->id,
+            'status' => Store::STATUS_PENDING,
+        ]);
+    }
+
     public function test_admin_can_publish_and_archive_products(): void
     {
         $admin = User::factory()->create();
@@ -168,6 +187,28 @@ class AdminCatalogModerationTest extends TestCase
         ]);
     }
 
+    public function test_product_with_zero_price_cannot_be_published(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $store = $this->makeStore(Vendor::STATUS_ACTIVE, Store::STATUS_ACTIVE);
+        $product = $this->makeProduct($store, $this->makeCategory(true));
+        $product->update(['price' => 0]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.products.index'))
+            ->patch(route('admin.products.activate', $product))
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHasErrors('product');
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'status' => Product::STATUS_DRAFT,
+            'price' => 0,
+        ]);
+        $this->assertFalse(Product::query()->availableForPurchase()->whereKey($product->id)->exists());
+    }
+
     public function test_non_admins_cannot_moderate_stores_or_products(): void
     {
         $vendorUser = User::factory()->create();
@@ -214,11 +255,22 @@ class AdminCatalogModerationTest extends TestCase
     private function makeStore(string $vendorStatus, string $storeStatus): Store
     {
         $vendor = Vendor::factory()->create(['status' => $vendorStatus]);
+        $businessCategory = Category::create([
+            'name' => 'Business category '.$vendor->id,
+            'slug' => 'business-category-'.$vendor->id,
+            'is_active' => true,
+            'is_store_category' => true,
+        ]);
 
         return Store::create([
             'vendor_id' => $vendor->id,
+            'category_id' => $businessCategory->id,
             'name' => 'Boutique locale',
             'slug' => 'boutique-locale-'.$vendor->id,
+            'city' => 'Kinshasa',
+            'province' => 'Kinshasa',
+            'commune' => 'Gombe',
+            'neighborhood' => 'Centre',
             'status' => $storeStatus,
         ]);
     }
@@ -229,6 +281,7 @@ class AdminCatalogModerationTest extends TestCase
             'name' => 'Alimentation',
             'slug' => 'alimentation',
             'is_active' => $active,
+            'is_store_category' => false,
         ]);
     }
 

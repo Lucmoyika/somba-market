@@ -9,7 +9,7 @@
     <div class="py-10">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="sombra-card p-6">
-                <form method="POST" action="{{ route('vendors.update', $vendor) }}" class="grid gap-4 md:grid-cols-2">
+                <form method="POST" action="{{ route('vendors.update', $vendor) }}" class="grid gap-4 md:grid-cols-2" data-confirmation data-confirm-title="{{ __('Update Vendor') }}" data-confirm-message="{{ __('Changing vendor access affects the vendor and its stores.') }}" data-confirm-item="{{ $vendor->name }}" data-confirm-label="{{ __('Update Vendor') }}" data-confirm-variant="neutral">
                     @csrf
                     @method('PUT')
                     <div>
@@ -38,13 +38,9 @@
                         @error('description')<p class="mt-1 text-sm text-rose-600 dark:text-rose-300">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('Status') }}</label>
-                        <select name="status" class="mt-1 block w-full sombra-input">
-                            <option value="pending" {{ old('status', $vendor->status) === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
-                            <option value="active" {{ old('status', $vendor->status) === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                            <option value="suspended" {{ old('status', $vendor->status) === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
-                        </select>
-                        @error('status')<p class="mt-1 text-sm text-rose-600 dark:text-rose-300">{{ $message }}</p>@enderror
+                        <span class="block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('Status') }}</span>
+                        <span class="mt-1 inline-flex rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold dark:bg-slate-800">{{ __('Vendor status: :status', ['status' => $vendor->status]) }}</span>
+                        <p class="mt-1 text-xs text-slate-500">{{ __('Use the review actions to change a vendor status.') }}</p>
                     </div>
                     <div class="md:col-span-2 flex justify-end">
                         <button type="submit" class="sombra-btn-primary">{{ __('Update Vendor') }}</button>

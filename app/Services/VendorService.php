@@ -4,57 +4,169 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\Vendor;
-use Illuminate\Support\Str;
+use App\Models\VendorApplicationReviewEvent;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
 class VendorService
 {
-    public function create(array $data): Vendor
+    public function create(array $data, User $actor): Vendor
     {
-        return DB::transaction(function () use ($data): Vendor {
+        return DB::transaction(function () use ($data, $actor): Vendor {
             $this->ensureUniqueUserId($data['user_id'] ?? null);
 
             $attributes = $this->prepareAttributes($data);
+            $attributes['status'] = $data['status'] ?? Vendor::STATUS_PENDING;
+            if (! in_array($attributes['status'], [Vendor::STATUS_PENDING, Vendor::STATUS_ACTIVE], true)) {
+                throw ValidationException::withMessages([
+                    'status' => __('A vendor can only be created as pending or approved.'),
+                ]);
+            }
+
             $vendor = Vendor::create($attributes);
             $this->syncAccessRole($vendor);
+            $this->recordEvent($vendor, $actor, 'created', null, $vendor->status);
 
             return $vendor;
         });
     }
 
-    public function update(Vendor $vendor, array $data): Vendor
+    public function update(Vendor $vendor, array $data, User $actor): Vendor
     {
-        return DB::transaction(function () use ($vendor, $data): Vendor {
-            $attributes = $this->prepareAttributes($data, $vendor);
-            $vendor->fill($attributes);
-            $vendor->save();
-            $this->syncAccessRole($vendor);
+        abort_if($vendor->is_demo, 404);
 
-            return $vendor;
+        return DB::transaction(function () use ($vendor, $data, $actor): Vendor {
+            $lockedVendor = Vendor::query()->lockForUpdate()->findOrFail($vendor->id);
+            $previousStatus = $lockedVendor->status;
+            $previousUserId = $lockedVendor->user_id;
+            $attributes = $this->prepareAttributes($data, $lockedVendor);
+            $lockedVendor->fill($attributes);
+            $lockedVendor->save();
+
+            if ($previousUserId !== $lockedVendor->user_id) {
+                $previousUser = User::query()->find($previousUserId);
+                if ($previousUser?->hasRole('vendor')) {
+                    $previousUser->removeRole('vendor');
+                }
+            }
+
+            $this->syncAccessRole($lockedVendor);
+            $this->recordEvent($lockedVendor, $actor, 'profile_updated', $previousStatus, $lockedVendor->status);
+
+            return $lockedVendor;
         });
     }
 
-    public function activate(Vendor $vendor): Vendor
+    public function activate(Vendor $vendor, User $actor): Vendor
     {
-        return DB::transaction(function () use ($vendor): Vendor {
-            $vendor->status = Vendor::STATUS_ACTIVE;
-            $vendor->save();
-            $this->syncAccessRole($vendor);
+        $action = $vendor->status === Vendor::STATUS_SUSPENDED ? 'reactivated' : 'approved';
 
-            return $vendor;
+        return $this->transition($vendor, $actor, Vendor::STATUS_ACTIVE, $action);
+    }
+
+    public function suspend(Vendor $vendor, User $actor): Vendor
+    {
+        return $this->transition($vendor, $actor, Vendor::STATUS_SUSPENDED, 'suspended');
+    }
+
+    public function markUnderReview(Vendor $vendor, User $actor): Vendor
+    {
+        return $this->transition($vendor, $actor, Vendor::STATUS_UNDER_REVIEW, 'under_review');
+    }
+
+    public function requestInformation(Vendor $vendor, User $actor, string $reason): Vendor
+    {
+        return $this->transition($vendor, $actor, Vendor::STATUS_NEEDS_INFORMATION, 'information_requested', $reason);
+    }
+
+    public function reject(Vendor $vendor, User $actor, string $reason): Vendor
+    {
+        return $this->transition($vendor, $actor, Vendor::STATUS_REJECTED, 'rejected', $reason);
+    }
+
+    public function resubmit(Vendor $vendor, User $actor): Vendor
+    {
+        abort_if($vendor->is_demo, 404);
+
+        return DB::transaction(function () use ($vendor, $actor): Vendor {
+            $lockedVendor = Vendor::query()->lockForUpdate()->findOrFail($vendor->id);
+            $previousStatus = $lockedVendor->status;
+
+            if (! in_array($previousStatus, [
+                Vendor::STATUS_NEEDS_INFORMATION,
+                Vendor::STATUS_REJECTED,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'status' => __('This application cannot be resubmitted from its current status.'),
+                ]);
+            }
+
+            $lockedVendor->status = Vendor::STATUS_PENDING;
+            $lockedVendor->save();
+            $this->syncAccessRole($lockedVendor);
+            $this->recordEvent($lockedVendor, $actor, 'resubmitted', $previousStatus, $lockedVendor->status);
+
+            return $lockedVendor;
         });
     }
 
-    public function suspend(Vendor $vendor): Vendor
-    {
-        return DB::transaction(function () use ($vendor): Vendor {
-            $vendor->status = Vendor::STATUS_SUSPENDED;
-            $vendor->save();
-            $this->syncAccessRole($vendor);
+    private function transition(
+        Vendor $vendor,
+        User $actor,
+        string $newStatus,
+        string $action,
+        ?string $reason = null,
+    ): Vendor {
+        abort_if($vendor->is_demo, 404);
 
-            return $vendor;
+        if (in_array($newStatus, [Vendor::STATUS_REJECTED, Vendor::STATUS_NEEDS_INFORMATION], true)) {
+            $reason = trim((string) $reason);
+            if ($reason === '') {
+                throw ValidationException::withMessages([
+                    'reason' => __('A reason is required for this decision.'),
+                ]);
+            }
+        }
+
+        return DB::transaction(function () use ($vendor, $actor, $newStatus, $action, $reason): Vendor {
+            $lockedVendor = Vendor::query()->lockForUpdate()->findOrFail($vendor->id);
+            $previousStatus = $lockedVendor->status;
+            $transitions = [
+                Vendor::STATUS_PENDING => [
+                    Vendor::STATUS_UNDER_REVIEW,
+                    Vendor::STATUS_NEEDS_INFORMATION,
+                    Vendor::STATUS_REJECTED,
+                    Vendor::STATUS_ACTIVE,
+                ],
+                Vendor::STATUS_UNDER_REVIEW => [
+                    Vendor::STATUS_NEEDS_INFORMATION,
+                    Vendor::STATUS_REJECTED,
+                    Vendor::STATUS_ACTIVE,
+                ],
+                Vendor::STATUS_NEEDS_INFORMATION => [
+                    Vendor::STATUS_UNDER_REVIEW,
+                    Vendor::STATUS_REJECTED,
+                    Vendor::STATUS_ACTIVE,
+                ],
+                Vendor::STATUS_REJECTED => [Vendor::STATUS_UNDER_REVIEW, Vendor::STATUS_ACTIVE],
+                Vendor::STATUS_ACTIVE => [Vendor::STATUS_SUSPENDED],
+                Vendor::STATUS_SUSPENDED => [Vendor::STATUS_ACTIVE],
+            ];
+
+            if (! in_array($newStatus, $transitions[$previousStatus] ?? [], true)) {
+                throw ValidationException::withMessages([
+                    'status' => __('This application cannot move to the requested status.'),
+                ]);
+            }
+
+            $lockedVendor->status = $newStatus;
+            $lockedVendor->save();
+            $this->syncAccessRole($lockedVendor);
+            $this->recordEvent($lockedVendor, $actor, $action, $previousStatus, $newStatus, $reason);
+
+            return $lockedVendor;
         });
     }
 
@@ -86,19 +198,30 @@ class VendorService
             $attributes['email'] = blank($data['email']) ? null : trim((string) $data['email']);
         }
 
-        if (array_key_exists('status', $data)) {
-            $attributes['status'] = $data['status'];
-        }
-
         if ($vendor instanceof Vendor && ! array_key_exists('user_id', $data)) {
             $attributes['user_id'] = $vendor->user_id;
         }
 
-        if (! isset($attributes['status'])) {
-            $attributes['status'] = Vendor::STATUS_PENDING;
-        }
-
         return $attributes;
+    }
+
+    private function recordEvent(
+        Vendor $vendor,
+        User $actor,
+        string $action,
+        ?string $fromStatus,
+        string $toStatus,
+        ?string $reason = null,
+    ): void {
+        VendorApplicationReviewEvent::query()->create([
+            'vendor_id' => $vendor->id,
+            'actor_id' => $actor->id,
+            'actor_name' => $actor->name,
+            'action' => $action,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'reason' => $reason,
+        ]);
     }
 
     private function ensureUniqueUserId(?int $userId): void

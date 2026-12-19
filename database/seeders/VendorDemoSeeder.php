@@ -47,7 +47,7 @@ class VendorDemoSeeder extends Seeder
             $vendorUser->assignRole('vendor');
         }
 
-        $vendor = Vendor::firstOrCreate(
+        $vendor = Vendor::updateOrCreate(
             ['user_id' => $vendorUser->id],
             [
                 'name' => 'Demo Vendor',
@@ -56,10 +56,11 @@ class VendorDemoSeeder extends Seeder
                 'phone' => '+243000000000',
                 'email' => 'vendor@example.com',
                 'status' => Vendor::STATUS_ACTIVE,
+                'is_demo' => true,
             ]
         );
 
-        $store = Store::firstOrCreate(
+        $store = Store::updateOrCreate(
             ['slug' => 'somba-test-store'],
             [
                 'vendor_id' => $vendor->id,
@@ -73,6 +74,7 @@ class VendorDemoSeeder extends Seeder
                 'latitude' => -1.6792,
                 'longitude' => 29.2228,
                 'status' => Store::STATUS_ACTIVE,
+                'is_demo' => true,
             ]
         );
 
@@ -119,14 +121,14 @@ class VendorDemoSeeder extends Seeder
         ];
 
         foreach ($products as $product) {
-            Product::firstOrCreate(
+            Product::updateOrCreate(
                 ['slug' => $product['slug']],
                 [
                     ...$product,
                     'store_id' => $store->id,
                     'description' => 'Article de test pour valider l ajout au panier et la commande.',
                     'currency' => 'CDF',
-                    'is_demo' => false,
+                    'is_demo' => true,
                     'status' => Product::STATUS_ACTIVE,
                 ]
             );

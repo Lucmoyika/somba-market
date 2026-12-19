@@ -43,6 +43,67 @@ class Money
         return self::fromMinorUnits($unitAmount * $quantity);
     }
 
+    public static function percentage(string $amount, string $rate): string
+    {
+        $amountMinor = self::minorUnits($amount);
+        $rateBasisPoints = self::minorUnits($rate);
+
+        if ($rateBasisPoints > 10_000) {
+            throw new InvalidArgumentException('Money percentages must be between zero and one hundred.');
+        }
+
+        return self::fromMinorUnits(intdiv(($amountMinor * $rateBasisPoints) + 5_000, 10_000));
+    }
+
+    public static function subtract(string $amount, string $deduction): string
+    {
+        $amountMinor = self::minorUnits($amount);
+        $deductionMinor = self::minorUnits($deduction);
+
+        if ($deductionMinor > $amountMinor) {
+            throw new InvalidArgumentException('Money subtraction cannot produce a negative amount.');
+        }
+
+        return self::fromMinorUnits($amountMinor - $deductionMinor);
+    }
+
+    /**
+     * @param  iterable<string>  $credits
+     * @param  iterable<string>  $debits
+     */
+    public static function net(iterable $credits, iterable $debits): string
+    {
+        $minorUnits = 0;
+
+        foreach ($credits as $amount) {
+            $minorUnits += self::minorUnits($amount);
+        }
+
+        foreach ($debits as $amount) {
+            $minorUnits -= self::minorUnits($amount);
+        }
+
+        $formatted = sprintf('%d.%02d', intdiv(abs($minorUnits), 100), abs($minorUnits) % 100);
+
+        return $minorUnits < 0 ? '-'.$formatted : $formatted;
+    }
+
+    public static function isAtLeast(string $balance, string $amount): bool
+    {
+        return self::signedMinorUnits($balance) >= self::minorUnits($amount);
+    }
+
+    public static function signedMinorUnits(string $amount): int
+    {
+        if (! preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $amount)) {
+            throw new InvalidArgumentException('Money amounts must have at most two decimal places.');
+        }
+
+        $negative = str_starts_with($amount, '-');
+
+        return ($negative ? -1 : 1) * self::minorUnits(ltrim($amount, '-'));
+    }
+
     /**
      * @param  iterable<string>  $amounts
      */

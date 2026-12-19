@@ -15,8 +15,8 @@ class DashboardController extends Controller
     {
         return view('super-admin.dashboard', [
             'adminCount' => User::role('admin')->count(),
-            'vendorCount' => Vendor::count(),
-            'pendingStoreCount' => Store::where('status', Store::STATUS_PENDING)->count(),
+            'vendorCount' => Vendor::where('is_demo', false)->count(),
+            'pendingStoreCount' => Store::where('is_demo', false)->where('status', Store::STATUS_PENDING)->count(),
             'pendingProductCount' => Product::where('is_demo', false)
                 ->where('status', Product::STATUS_DRAFT)
                 ->count(),

@@ -126,6 +126,8 @@ class RolePermissionSeeder extends Seeder
             }
 
             if ($roleName === 'customer') {
+                $role->givePermissionTo('orders.view');
+                $role->givePermissionTo('orders.create');
                 $role->givePermissionTo('orders.cancel');
             }
         }

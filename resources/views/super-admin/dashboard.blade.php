@@ -35,6 +35,9 @@
                     <a href="{{ route('super-admin.admins.index') }}" class="inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">{{ __('Manage administrators') }}</a>
                     <a href="{{ route('super-admin.roles.index') }}" class="inline-flex rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{{ __('Manage roles and permissions') }}</a>
                     <a href="{{ route('super-admin.settings.edit') }}" class="inline-flex rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{{ __('Platform settings') }}</a>
+                    @can('payments.view')
+                        <a href="{{ route('admin.finance.index') }}" class="inline-flex rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{{ __('Financial operations') }}</a>
+                    @endcan
                 </div>
             </section>
         </div>

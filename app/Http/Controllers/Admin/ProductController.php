@@ -32,6 +32,12 @@ class ProductController extends Controller
             ]);
         }
 
+        if ($product->price <= 0) {
+            return back()->withErrors([
+                'product' => __('A product must have a positive price before publication.'),
+            ]);
+        }
+
         if (! $product->store->isActive() || ! $product->store->vendor->isActive()) {
             return back()->withErrors([
                 'product' => __('Activez d’abord le commerçant et sa boutique avant de publier ce produit.'),

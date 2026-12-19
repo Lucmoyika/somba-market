@@ -15,7 +15,7 @@ class CategoryController extends Controller
     public function index(Request $request): View
     {
         $categories = Category::query()
-            ->withCount('products')
+            ->withCount(['products', 'stores'])
             ->with('parent:id,name')
             ->orderBy('name')
             ->paginate(PaginationSize::fromRequest($request))
@@ -35,6 +35,7 @@ class CategoryController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['required', 'boolean'],
+            'is_store_category' => ['sometimes', 'boolean'],
         ]);
 
         $validated['slug'] = $this->uniqueSlug($validated['name']);
@@ -56,7 +57,23 @@ class CategoryController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['required', 'boolean'],
+            'is_store_category' => ['sometimes', 'boolean'],
         ]);
+
+        if (! ($validated['is_store_category'] ?? $category->is_store_category)
+            && $category->stores()->exists()) {
+            return back()->withErrors([
+                'category' => __('A category used by stores cannot be removed from business categories.'),
+            ]);
+        }
+
+        if (! ($validated['is_active'] ?? $category->is_active)
+            && $category->is_store_category
+            && $category->stores()->where('status', \App\Models\Store::STATUS_ACTIVE)->exists()) {
+            return back()->withErrors([
+                'category' => __('Suspend stores using this category before deactivating it.'),
+            ]);
+        }
 
         $validated['slug'] = $this->uniqueSlug($validated['name'], $category);
         $category->update($validated);
@@ -68,9 +85,9 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
-        if ($category->products()->exists()) {
+        if ($category->products()->exists() || $category->stores()->exists()) {
             return back()->withErrors([
-                'category' => __('Cette catégorie contient des produits. Désactivez-la au lieu de la supprimer.'),
+                'category' => __('Cette catégorie contient des produits ou des boutiques. Désactivez-la au lieu de la supprimer.'),
             ]);
         }
 

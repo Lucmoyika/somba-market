@@ -30,34 +30,34 @@
                         @endif
                     </div>
                     @if ($booking->status === \App\Models\ServiceBooking::STATUS_PENDING)
-                        <form method="POST" action="{{ route('vendor.service-bookings.respond', $booking) }}" class="w-full space-y-3 sm:max-w-sm">
+                        <form method="POST" action="{{ route('vendor.service-bookings.respond', $booking) }}" class="w-full space-y-3 sm:max-w-sm" data-confirmation data-confirm-title="{{ __('Respond to service request') }}" data-confirm-message="{{ __('The customer will be notified of this response.') }}" data-confirm-item="{{ $booking->service->name }}">
                             @csrf
                             @method('PATCH')
                             @if ($booking->request_mode === 'quote')
                                 <label class="block text-sm font-semibold">{{ __('Quote amount') }}
-                                    <input type="number" name="provider_amount" min="0" max="999999999" step="0.01" required class="sombra-input mt-1.5 w-full rounded-xl">
+                                    <input type="number" name="provider_amount" min="0" max="999999999" step="0.01" required data-confirm-detail="{{ __('Quote amount') }}" class="sombra-input mt-1.5 w-full rounded-xl">
                                 </label>
                                 <label class="block text-sm font-semibold">{{ __('Currency') }}
-                                    <select name="provider_currency" required class="sombra-input mt-1.5 w-full rounded-xl">
+                                    <select name="provider_currency" required data-confirm-detail="{{ __('Currency') }}" class="sombra-input mt-1.5 w-full rounded-xl">
                                         @foreach (['CDF', 'USD'] as $currency)
                                             <option value="{{ $currency }}" @selected($currency === $booking->service->currency)>{{ $currency }}</option>
                                         @endforeach
                                     </select>
                                 </label>
                                 <label class="block text-sm font-semibold">{{ __('Quote message') }}
-                                    <textarea name="provider_message" rows="2" maxlength="2000" class="sombra-input mt-1.5 w-full rounded-xl"></textarea>
+                                    <textarea name="provider_message" rows="2" maxlength="2000" data-confirm-detail="{{ __('Quote message') }}" class="sombra-input mt-1.5 w-full rounded-xl"></textarea>
                                 </label>
                                 <label class="block text-sm font-semibold">{{ __('Quote expires on') }}
-                                    <input type="date" name="quote_valid_until" min="{{ now()->addDay()->toDateString() }}" value="{{ now()->addDays(3)->toDateString() }}" class="sombra-input mt-1.5 w-full rounded-xl">
+                                    <input type="date" name="quote_valid_until" min="{{ now()->addDay()->toDateString() }}" value="{{ now()->addDays(3)->toDateString() }}" data-confirm-detail="{{ __('Quote expires on') }}" class="sombra-input mt-1.5 w-full rounded-xl">
                                 </label>
-                                <button type="submit" class="sombra-btn-primary w-full justify-center rounded-xl">{{ __('Send quote') }}</button>
+                                <button type="submit" data-confirm-title="{{ __('Send quote') }}" data-confirm-message="{{ __('Sending this quote makes the proposed price available to the customer.') }}" data-confirm-label="{{ __('Send quote') }}" data-confirm-variant="neutral" class="sombra-btn-primary w-full justify-center rounded-xl">{{ __('Send quote') }}</button>
                             @else
                                 <label class="block text-sm font-semibold">{{ __('Response message') }}
-                                    <textarea name="provider_message" rows="2" maxlength="2000" class="sombra-input mt-1.5 w-full rounded-xl"></textarea>
+                                    <textarea name="provider_message" rows="2" maxlength="2000" data-confirm-detail="{{ __('Response message') }}" class="sombra-input mt-1.5 w-full rounded-xl"></textarea>
                                 </label>
                                 <div class="flex gap-2">
-                                    <button name="action" value="confirm" class="sombra-btn-primary flex-1 justify-center rounded-xl">{{ __('Confirm booking') }}</button>
-                                    <button name="action" value="reject" class="sombra-btn-secondary flex-1 justify-center rounded-xl">{{ __('Decline') }}</button>
+                                    <button type="submit" name="action" value="confirm" data-confirm-title="{{ __('Confirm booking') }}" data-confirm-message="{{ __('Confirm this service booking?') }}" data-confirm-label="{{ __('Confirm booking') }}" data-confirm-variant="neutral" class="sombra-btn-primary flex-1 justify-center rounded-xl">{{ __('Confirm booking') }}</button>
+                                    <button type="submit" name="action" value="reject" data-confirm-title="{{ __('Decline') }}" data-confirm-message="{{ __('Declining this service request closes it for the customer.') }}" data-confirm-label="{{ __('Decline') }}" class="sombra-btn-secondary flex-1 justify-center rounded-xl">{{ __('Decline') }}</button>
                                 </div>
                             @endif
                         </form>

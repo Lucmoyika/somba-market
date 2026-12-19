@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Vendor;
+use App\Models\User;
 use App\Services\VendorService;
 use App\Support\PaginationSize;
 use Illuminate\Http\RedirectResponse;
@@ -25,6 +26,7 @@ class VendorController extends Controller
         $user = $request->user();
 
         $vendors = Vendor::query()
+            ->where('is_demo', false)
             ->when($user && $user->hasRole('vendor') && ! $user->hasAnyRole(['admin', 'super_admin']), function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
@@ -65,23 +67,31 @@ class VendorController extends Controller
             'description' => ['nullable', 'string'],
             'phone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:255'],
-            'status' => ['required', 'in:pending,active,suspended'],
+            'status' => ['required', 'in:pending,active'],
         ]);
 
-        $this->vendorService->create($validated);
+        $this->vendorService->create($validated, $request->user());
 
         return redirect()->route('vendors.index')->with('success', 'Vendor created successfully.');
     }
 
     public function show(Vendor $vendor): View
     {
+        abort_if($vendor->is_demo, 404);
         Gate::authorize('view', $vendor);
+        $vendor->load([
+            'user:id,name,email',
+            'stores' => fn ($query) => $query->where('is_demo', false)->with(['businessCategory', 'attachments']),
+            'attachments.uploader:id,name',
+            'reviewEvents.actor:id,name',
+        ]);
 
         return view('vendors.show', compact('vendor'));
     }
 
     public function edit(Vendor $vendor): View
     {
+        abort_if($vendor->is_demo, 404);
         Gate::authorize('update', $vendor);
 
         return view('vendors.edit', compact('vendor'));
@@ -89,6 +99,7 @@ class VendorController extends Controller
 
     public function update(Request $request, Vendor $vendor): RedirectResponse
     {
+        abort_if($vendor->is_demo, 404);
         Gate::authorize('update', $vendor);
 
         $validated = $request->validate([
@@ -97,26 +108,31 @@ class VendorController extends Controller
             'description' => ['nullable', 'string'],
             'phone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:255'],
-            'status' => ['required', 'in:pending,active,suspended'],
         ]);
 
-        $this->vendorService->update($vendor, $validated);
+        $this->vendorService->update($vendor, $validated, $request->user());
 
         return redirect()->route('vendors.index')->with('success', 'Vendor updated successfully.');
     }
 
     public function activate(Vendor $vendor): RedirectResponse
     {
+        abort_if($vendor->is_demo, 404);
         Gate::authorize('activate', $vendor);
-        $this->vendorService->activate($vendor);
+        $actor = request()->user();
+        abort_unless($actor instanceof User, 403);
+        $this->vendorService->activate($vendor, $actor);
 
         return redirect()->route('vendors.index')->with('success', 'Vendor activated successfully.');
     }
 
     public function suspend(Vendor $vendor): RedirectResponse
     {
+        abort_if($vendor->is_demo, 404);
         Gate::authorize('suspend', $vendor);
-        $this->vendorService->suspend($vendor);
+        $actor = request()->user();
+        abort_unless($actor instanceof User, 403);
+        $this->vendorService->suspend($vendor, $actor);
 
         return redirect()->route('vendors.index')->with('success', 'Vendor suspended successfully.');
     }

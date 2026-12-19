@@ -28,6 +28,7 @@
                             <th scope="col" class="px-5 py-4">{{ __('Boutiques') }}</th>
                             <th scope="col" class="px-5 py-4">{{ __('Commerçant') }}</th>
                             <th scope="col" class="px-5 py-4">{{ __('Emplacement') }}</th>
+                            <th scope="col" class="px-5 py-4">{{ __('Business category') }}</th>
                             <th scope="col" class="px-5 py-4">{{ __('Produits') }}</th>
                             <th scope="col" class="px-5 py-4">{{ __('Statut') }}</th>
                             <th scope="col" class="px-5 py-4 text-right">{{ __('Actions') }}</th>
@@ -45,8 +46,9 @@
                                     <p class="mt-1 text-xs text-slate-500">{{ $store->vendor->user->email }}</p>
                                 </td>
                                 <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
-                                    {{ collect([$store->city, $store->province])->filter()->join(', ') ?: __('Non renseigné') }}
+                                    {{ collect([$store->province, $store->city, $store->commune, $store->neighborhood, $store->avenue, $store->parcel_number])->filter()->join(', ') ?: __('Non renseigné') }}
                                 </td>
+                                <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">{{ $store->businessCategory?->name ?: __('Business category not provided') }}</td>
                                 <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">{{ $store->products_count }}</td>
                                 <td class="px-5 py-4">
                                     <span class="rounded-full px-3 py-1 text-xs font-bold {{ $store->status === 'active' ? 'bg-emerald-50 text-emerald-700' : ($store->status === 'pending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600') }}">
@@ -57,14 +59,14 @@
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
                                         @if (Auth::user()->can('stores.moderate'))
                                             @if ($store->status !== 'active')
-                                                <form method="POST" action="{{ route('admin.stores.activate', $store) }}">
+                                                <form method="POST" action="{{ route('admin.stores.activate', $store) }}" data-confirmation data-confirm-title="{{ __('Activate store') }}" data-confirm-message="{{ __('Activate this store and make it available to customers?') }}" data-confirm-item="{{ $store->name }}" data-confirm-label="{{ __('Activate') }}" data-confirm-variant="neutral">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" class="text-emerald-700 hover:text-emerald-900">{{ __('Activer') }}</button>
                                                 </form>
                                             @endif
                                             @if ($store->status !== 'suspended')
-                                                <form method="POST" action="{{ route('admin.stores.suspend', $store) }}" onsubmit="return confirm(@js(__('Suspendre cette boutique ?')))">
+                                                <form method="POST" action="{{ route('admin.stores.suspend', $store) }}" data-confirmation data-confirm-title="{{ __('Suspend store') }}" data-confirm-message="{{ __('Suspend this store and hide its products from customers?') }}" data-confirm-item="{{ $store->name }}" data-confirm-label="{{ __('Suspend') }}">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" class="text-rose-600 hover:text-rose-800">{{ __('Suspendre') }}</button>
@@ -76,7 +78,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-14 text-center">
+                                <td colspan="7" class="px-5 py-14 text-center">
                                     <p class="font-bold text-slate-900 dark:text-white">{{ __('Aucune boutique enregistrée') }}</p>
                                     <p class="mt-1 text-sm text-slate-500">{{ __('Les boutiques créées par les commerçants apparaîtront ici.') }}</p>
                                 </td>

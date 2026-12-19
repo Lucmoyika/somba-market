@@ -22,10 +22,10 @@
             <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <h1 class="text-lg font-semibold text-slate-900 dark:text-white">{{ __('Grant administrator access') }}</h1>
                 <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ __('Enter the email of an existing account. This does not create an account or change its password.') }}</p>
-                <form method="POST" action="{{ route('super-admin.admins.store') }}" class="mt-4 flex flex-col gap-3 sm:flex-row">
+                <form method="POST" action="{{ route('super-admin.admins.store') }}" class="mt-4 flex flex-col gap-3 sm:flex-row" data-confirmation data-confirm-title="{{ __('Grant access') }}" data-confirm-message="{{ __('Granting administrator access changes account privileges.') }}" data-confirm-label="{{ __('Grant access') }}" data-confirm-variant="neutral">
                     @csrf
                     <label class="sr-only" for="email">{{ __('Email') }}</label>
-                    <input id="email" name="email" type="email" value="{{ old('email') }}" required
+                    <input id="email" name="email" type="email" value="{{ old('email') }}" required data-confirm-detail="{{ __('Email') }}"
                         class="sombra-input min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700"
                         placeholder="{{ __('Existing account email') }}">
                     <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
@@ -55,7 +55,11 @@
                                     <td class="px-6 py-4">
                                         @if (! $admin->hasRole('super_admin'))
                                             <form method="POST" action="{{ route('super-admin.admins.destroy', $admin) }}"
-                                                onsubmit="return confirm('{{ __('Remove this administrator access?') }}')">
+                                                data-confirmation
+                                                data-confirm-title="{{ __('Remove administrator access') }}"
+                                                data-confirm-message="{{ __('This action removes administrative permissions from the account.') }}"
+                                                data-confirm-item="{{ $admin->name }}"
+                                                data-confirm-label="{{ __('Remove access') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="font-semibold text-red-600 hover:text-red-700 dark:text-red-400">

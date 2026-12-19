@@ -129,4 +129,46 @@ class AdminCategoryManagementTest extends TestCase
 
         $this->assertDatabaseHas('categories', ['id' => $category->id]);
     }
+
+    public function test_category_used_by_a_store_cannot_be_deleted_or_unmarked_as_a_business_category(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $category = Category::create([
+            'name' => 'Business category',
+            'slug' => 'business-category',
+            'is_active' => true,
+            'is_store_category' => true,
+        ]);
+        $vendor = Vendor::factory()->create(['status' => 'active']);
+        Store::create([
+            'vendor_id' => $vendor->id,
+            'category_id' => $category->id,
+            'name' => 'Store with business category',
+            'slug' => 'store-with-business-category',
+            'city' => 'Kinshasa',
+            'province' => 'Kinshasa',
+            'commune' => 'Gombe',
+            'neighborhood' => 'Centre',
+            'status' => Store::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.categories.index'))
+            ->put(route('admin.categories.update', $category), [
+                'name' => $category->name,
+                'is_active' => 1,
+                'is_store_category' => 0,
+            ])
+            ->assertRedirect(route('admin.categories.index'))
+            ->assertSessionHasErrors('category');
+
+        $this->delete(route('admin.categories.destroy', $category))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('categories', [
+            'id' => $category->id,
+            'is_store_category' => true,
+        ]);
+    }
 }

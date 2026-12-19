@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Store;
 use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
@@ -10,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class StoreController extends Controller
 {
@@ -31,7 +33,9 @@ class StoreController extends Controller
     {
         Gate::authorize('create', Store::class);
 
-        return view('vendor.stores.create');
+        $categories = $this->activeStoreCategories();
+
+        return view('vendor.stores.create', compact('categories'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -40,12 +44,18 @@ class StoreController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where(fn ($query) => $query->where('is_active', true)->where('is_store_category', true))],
             'description' => ['nullable', 'string', 'max:2000'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
-            'city' => ['nullable', 'string', 'max:120'],
-            'province' => ['nullable', 'string', 'max:120'],
+            'city' => ['required', 'string', 'max:120'],
+            'province' => ['required', 'string', 'max:120'],
+            'commune' => ['required', 'string', 'max:120'],
+            'neighborhood' => ['required', 'string', 'max:120'],
+            'avenue' => ['nullable', 'string', 'max:160'],
+            'parcel_number' => ['nullable', 'string', 'max:80'],
+            'landmark' => ['nullable', 'string', 'max:255'],
             'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
         ]);
@@ -66,7 +76,9 @@ class StoreController extends Controller
     {
         Gate::authorize('update', $store);
 
-        return view('vendor.stores.edit', compact('store'));
+        $categories = $this->activeStoreCategories($store->category_id);
+
+        return view('vendor.stores.edit', compact('categories', 'store'));
     }
 
     public function update(Request $request, Store $store): RedirectResponse
@@ -75,12 +87,18 @@ class StoreController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where(fn ($query) => $query->where('is_active', true)->where('is_store_category', true))],
             'description' => ['nullable', 'string', 'max:2000'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
-            'city' => ['nullable', 'string', 'max:120'],
-            'province' => ['nullable', 'string', 'max:120'],
+            'city' => ['required', 'string', 'max:120'],
+            'province' => ['required', 'string', 'max:120'],
+            'commune' => ['required', 'string', 'max:120'],
+            'neighborhood' => ['required', 'string', 'max:120'],
+            'avenue' => ['nullable', 'string', 'max:160'],
+            'parcel_number' => ['nullable', 'string', 'max:80'],
+            'landmark' => ['nullable', 'string', 'max:255'],
             'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
         ]);
@@ -125,5 +143,17 @@ class StoreController extends Controller
         }
 
         return $slug;
+    }
+
+    private function activeStoreCategories(?int $selectedCategoryId = null)
+    {
+        return Category::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($selectedCategoryId): void {
+                $query->where('is_store_category', true)
+                    ->when($selectedCategoryId !== null, fn ($categoryQuery) => $categoryQuery->orWhereKey($selectedCategoryId));
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 }
