@@ -2,7 +2,7 @@
     <div class="sombra-card p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.24em] text-indigo-600">{{ __('Vendors') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-[0.24em] text-orange-700">{{ __('Vendors') }}</p>
                 <h1 class="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">{{ __('Manage Somba Market vendors') }}</h1>
                 <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">{{ __('Create, edit, and track vendors with a clear responsive experience.') }}</p>
             </div>
@@ -144,8 +144,8 @@
                             </td>
                             <td class="px-4 py-4">
                                 <div class="flex flex-wrap gap-2">
-                                    <a href="{{ route('vendors.show', $vendor) }}" class="text-indigo-600 hover:text-indigo-700">{{ __('Review details') }}</a>
-                                    <button type="button" wire:click="edit({{ $vendor->id }})" class="text-indigo-600 hover:text-indigo-700">{{ __('Edit') }}</button>
+                                    <a href="{{ route('vendors.show', $vendor) }}" class="text-orange-700 hover:text-orange-800">{{ __('Review details') }}</a>
+                                    <button type="button" wire:click="edit({{ $vendor->id }})" class="text-orange-700 hover:text-orange-800">{{ __('Edit') }}</button>
                                     @if (in_array($vendor->status, ['pending', 'rejected'], true))
                                         <button
                                             type="button"

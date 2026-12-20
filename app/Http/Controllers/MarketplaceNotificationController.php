@@ -15,6 +15,10 @@ class MarketplaceNotificationController extends Controller
             ->latest()
             ->paginate(20);
 
+        if ($request->user()->can('stores.moderate')) {
+            return view('admin.notifications.index', compact('notifications'));
+        }
+
         return view('notifications.index', compact('notifications'));
     }
 
@@ -34,8 +38,10 @@ class MarketplaceNotificationController extends Controller
 
     private function indexRoute(Request $request): string
     {
-        return $request->user()->hasRole('vendor')
-            ? 'vendor.notifications.index'
-            : 'customer.notifications.index';
+        return match (true) {
+            $request->user()->can('stores.moderate') => 'admin.notifications.index',
+            $request->user()->hasRole('vendor') => 'vendor.notifications.index',
+            default => 'customer.notifications.index',
+        };
     }
 }

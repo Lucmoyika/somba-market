@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Services\VendorApplicationAttachmentService;
+use App\Services\StoreReviewNotificationService;
 use App\Services\VendorService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,7 @@ class VendorApplicationController extends Controller
     public function __construct(
         private readonly VendorService $vendors,
         private readonly VendorApplicationAttachmentService $attachments,
+        private readonly StoreReviewNotificationService $storeNotifications,
     ) {}
 
     public function show(Request $request): View
@@ -114,6 +116,7 @@ class VendorApplicationController extends Controller
 
         [$vendor, $store] = $result;
         $this->storeAttachments($request, $user, $vendor, $store);
+        $this->storeNotifications->notifyPendingStore($store);
 
         return redirect()->route('customer.vendor-application.create')
             ->with('success', __('Your vendor application has been submitted for review.'));
@@ -161,6 +164,7 @@ class VendorApplicationController extends Controller
         });
 
         $this->storeAttachments($request, $user, $vendor, $store);
+        $this->storeNotifications->notifyPendingStore($store);
 
         return redirect()->route('customer.vendor-application.create')
             ->with('success', __('Your application details have been updated.'));

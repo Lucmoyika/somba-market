@@ -8,21 +8,47 @@ use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 
 class StoreController extends Controller
 {
     public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in([
+                Store::STATUS_PENDING,
+                Store::STATUS_ACTIVE,
+                Store::STATUS_SUSPENDED,
+            ])],
+        ]);
+        $search = trim($filters['search'] ?? '');
+
         $stores = Store::query()
             ->where('is_demo', false)
             ->with(['vendor.user:id,name,email', 'businessCategory:id,name,is_active,is_store_category'])
             ->withCount('products')
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($storeQuery) use ($search): void {
+                    $storeQuery->where('name', 'like', "%{$search}%")
+                        ->orWhere('city', 'like', "%{$search}%")
+                        ->orWhere('province', 'like', "%{$search}%")
+                        ->orWhereHas('vendor', function ($vendorQuery) use ($search): void {
+                            $vendorQuery->where('name', 'like', "%{$search}%")
+                                ->orWhereHas('user', function ($userQuery) use ($search): void {
+                                    $userQuery->where('name', 'like', "%{$search}%")
+                                        ->orWhere('email', 'like', "%{$search}%");
+                                });
+                        });
+                });
+            })
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END")
             ->orderBy('name')
             ->paginate(PaginationSize::fromRequest($request))
             ->withQueryString();
 
-        return view('admin.stores.index', compact('stores'));
+        return view('admin.stores.index', compact('stores', 'filters'));
     }
 
     public function activate(Store $store): RedirectResponse

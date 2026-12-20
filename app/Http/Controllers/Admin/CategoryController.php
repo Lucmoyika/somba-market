@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Store;
 use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -20,8 +21,12 @@ class CategoryController extends Controller
             ->orderBy('name')
             ->paginate(PaginationSize::fromRequest($request))
             ->withQueryString();
+        $activeStoreCategoryCount = Category::query()
+            ->where('is_active', true)
+            ->where('is_store_category', true)
+            ->count();
 
-        return view('admin.categories.index', compact('categories'));
+        return view('admin.categories.index', compact('categories', 'activeStoreCategoryCount'));
     }
 
     public function create(): View
@@ -69,7 +74,7 @@ class CategoryController extends Controller
 
         if (! ($validated['is_active'] ?? $category->is_active)
             && $category->is_store_category
-            && $category->stores()->where('status', \App\Models\Store::STATUS_ACTIVE)->exists()) {
+            && $category->stores()->where('status', Store::STATUS_ACTIVE)->exists()) {
             return back()->withErrors([
                 'category' => __('Suspend stores using this category before deactivating it.'),
             ]);

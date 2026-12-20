@@ -75,7 +75,7 @@
                 </section>
 
                 <div class="flex flex-wrap gap-3">
-                    <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">{{ __('Save platform settings') }}</button>
+                    <button type="submit" class="sombra-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold">{{ __('Save platform settings') }}</button>
                     <a href="{{ route('super-admin.dashboard') }}" class="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{{ __('Cancel') }}</a>
                 </div>
             </form>

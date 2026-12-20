@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">{{ __('Administration') }}</p>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-orange-700">{{ __('Administration') }}</p>
             <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">{{ __('Modifier :name', ['name' => $category->name]) }}</h1>
         </div>
     </x-slot>

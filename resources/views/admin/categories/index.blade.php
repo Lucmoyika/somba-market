@@ -2,9 +2,9 @@
     <x-slot name="header">
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">{{ __('Administration') }}</p>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-orange-700">{{ __('Administration') }}</p>
                 <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">{{ __('Catégories') }}</h1>
-                <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ __('Gérez le classement des produits du catalogue.') }}</p>
+                <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ __('Manage product categories and the verified activity categories sellers can select.') }}</p>
             </div>
             <a href="{{ route('admin.categories.create') }}" class="sombra-btn-primary rounded-xl">{{ __('Ajouter une catégorie') }}</a>
         </div>
@@ -22,6 +22,14 @@
                 {{ $message }}
             </div>
         @enderror
+
+        @if ($activeStoreCategoryCount === 0)
+            <section role="status" class="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
+                <h2 class="font-bold">{{ __('Seller applications are currently blocked') }}</h2>
+                <p class="mt-2 text-sm leading-6">{{ __('No active business activity category is configured. Create an appropriate category or edit a verified one, then enable both “Category active” and “Business activity category”.') }}</p>
+                <a href="{{ route('admin.categories.create') }}" class="mt-4 inline-flex rounded-xl bg-amber-900 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800">{{ __('Create a business category') }}</a>
+            </section>
+        @endif
 
         <section class="sombra-card overflow-hidden">
             <div class="overflow-x-auto">
@@ -44,7 +52,7 @@
                                 </td>
                                 <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">{{ $category->products_count }}</td>
                                 <td class="px-5 py-4">
-                                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $category->is_store_category ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600' }}">
+                                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $category->is_store_category ? 'bg-orange-50 text-orange-800' : 'bg-slate-100 text-slate-600' }}">
                                         {{ $category->is_store_category ? __('Yes') : __('No') }}
                                     </span>
                                     @if ($category->stores_count)
@@ -58,7 +66,7 @@
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-3 text-sm font-semibold">
-                                        <a href="{{ route('admin.categories.edit', $category) }}" class="text-indigo-600 hover:text-indigo-800">{{ __('Modifier') }}</a>
+                                        <a href="{{ route('admin.categories.edit', $category) }}" class="text-orange-700 hover:text-orange-900">{{ __('Modifier') }}</a>
                                         @if ($category->products_count === 0 && $category->stores_count === 0)
                                             <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" data-confirmation data-confirm-title="{{ __('Delete category') }}" data-confirm-message="{{ __('This action cannot be undone.') }}" data-confirm-item="{{ $category->name }}" data-confirm-label="{{ __('Delete') }}">
                                                 @csrf

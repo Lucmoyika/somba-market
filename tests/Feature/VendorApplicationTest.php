@@ -2,15 +2,19 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Livewire\Vendors\Index as VendorIndex;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
+use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorApplicationAttachment;
 use App\Services\VendorService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -19,10 +23,19 @@ class VendorApplicationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RolePermissionSeeder::class);
+    }
+
     public function test_customer_can_apply_for_seller_access_without_getting_vendor_permissions_early(): void
     {
         $customer = User::factory()->create();
         $customer->assignRole(Role::findOrCreate('customer', 'web'));
+        $reviewer = User::factory()->create();
+        $reviewer->assignRole(Role::findOrCreate('admin', 'web'));
         $category = $this->businessCategory();
 
         $this->actingAs($customer)
@@ -41,6 +54,7 @@ class VendorApplicationTest extends TestCase
             ->assertRedirect(route('customer.vendor-application.create'));
 
         $vendor = Vendor::where('user_id', $customer->id)->firstOrFail();
+        $store = $vendor->stores()->firstOrFail();
         $this->assertSame(Vendor::STATUS_PENDING, $vendor->status);
         $this->assertSame('marche-du-centre-'.$customer->id, $vendor->slug);
         $this->assertDatabaseHas('stores', [
@@ -56,13 +70,133 @@ class VendorApplicationTest extends TestCase
             'action' => 'submitted',
             'to_status' => Vendor::STATUS_PENDING,
         ]);
+        $notification = $reviewer->notifications()->firstOrFail();
+        $this->assertSame('store_pending_review', $notification->data['event']);
+        $this->assertSame($store->id, $notification->data['store_id']);
+        $this->assertSame($store->name, $notification->data['store_name']);
+        $this->assertSame(route('admin.stores.index', ['status' => 'pending'], false), $notification->data['url']);
         $this->assertTrue($customer->fresh()->hasRole('customer'));
         $this->assertFalse($customer->fresh()->hasRole('vendor'));
         $this->actingAs($customer)
             ->get(route('customer.vendor-application.create'))
             ->assertOk()
+            ->assertSee('aria-label="'.e(__('Main navigation')).'"', false)
+            ->assertDontSee(__('Customer workspace'))
+            ->assertSee(__('Complete the required business, contact, category, and location fields first. Extra details and documents are optional.'))
             ->assertSee(__('Shop information'))
-            ->assertSee(__('Prepare product drafts'));
+            ->assertSee(__('Use my current location'))
+            ->assertSee('type="hidden" name="latitude"', false)
+            ->assertSee('type="hidden" name="longitude"', false)
+            ->assertSee(__('More shop details (optional)'))
+            ->assertSee(__('Additional location details (optional)'))
+            ->assertSee(__('Prepare product drafts'))
+            ->assertSee(__('Add one product manually'));
+    }
+
+    public function test_customer_gets_clear_public_page_instructions_when_no_business_category_is_configured(): void
+    {
+        $customer = User::factory()->create();
+        $customer->assignRole(Role::findOrCreate('customer', 'web'));
+        Category::query()->create([
+            'name' => 'Product category only',
+            'slug' => 'product-category-only',
+            'is_active' => true,
+            'is_store_category' => false,
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('customer.vendor-application.create'))
+            ->assertOk()
+            ->assertSee(__('Seller applications are temporarily unavailable'))
+            ->assertSee(__('An administrator must configure an appropriate active business category before you can submit. No application has been created yet; your customer account is unchanged.'))
+            ->assertSee('aria-label="'.e(__('Main navigation')).'"', false)
+            ->assertDontSee(__('Customer workspace'));
+
+        $this->assertDatabaseCount('vendors', 0);
+    }
+
+    public function test_admin_can_enable_a_category_review_a_candidate_and_publish_their_product(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin', 'web'));
+        $customer = User::factory()->create();
+        $customer->assignRole(Role::findOrCreate('customer', 'web'));
+
+        $this->actingAs($admin)
+            ->post(route('admin.categories.store'), [
+                'name' => 'Produits vérifiés',
+                'description' => 'Catégorie de test isolée.',
+                'is_active' => 1,
+                'is_store_category' => 1,
+            ])
+            ->assertRedirect(route('admin.categories.index'));
+        $category = Category::query()->where('name', 'Produits vérifiés')->firstOrFail();
+
+        $this->actingAs($customer)
+            ->get(route('customer.vendor-application.create'))
+            ->assertOk()
+            ->assertSee($category->name);
+
+        $this->post(route('customer.vendor-application.store'), [
+            'name' => 'Commerçant de test',
+            'phone' => '+243 970 000 000',
+            'description' => 'Activité de test avec informations vérifiables.',
+            'store_name' => 'Boutique de test',
+            'category_id' => $category->id,
+            'city' => 'Kinshasa',
+            'province' => 'Kinshasa',
+            'commune' => 'Gombe',
+            'neighborhood' => 'Centre-ville',
+        ])->assertRedirect(route('customer.vendor-application.create'));
+
+        $vendor = Vendor::query()->where('user_id', $customer->id)->firstOrFail();
+        $store = $vendor->stores()->firstOrFail();
+        $productCategory = Category::query()->create([
+            'name' => 'Produit vérifié',
+            'slug' => 'produit-verifie',
+            'is_active' => true,
+        ]);
+
+        $this->post(route('customer.vendor-application.products.store'), [
+            'name' => 'Produit de test',
+            'category_id' => $productCategory->id,
+            'price' => '2500',
+            'stock' => 4,
+        ])->assertRedirect(route('customer.vendor-application.create'));
+        $product = Product::query()->where('store_id', $store->id)->firstOrFail();
+        $this->assertFalse(Product::query()->availableForPurchase()->whereKey($product->id)->exists());
+        $this->assertFalse($customer->fresh()->hasRole('vendor'));
+
+        $this->actingAs($admin)
+            ->get(route('vendors.index'))
+            ->assertOk()
+            ->assertSee($vendor->name);
+        Livewire::actingAs($admin)
+            ->test(VendorIndex::class)
+            ->call('markUnderReview', $vendor)
+            ->assertHasNoErrors();
+        $this->actingAs($admin)
+            ->get(route('vendors.show', $vendor))
+            ->assertOk()
+            ->assertSee($store->name)
+            ->assertSee('Centre-ville');
+
+        Livewire::actingAs($admin)
+            ->test(VendorIndex::class)
+            ->call('activate', $vendor)
+            ->assertHasNoErrors();
+        $this->assertTrue($customer->fresh()->hasRole('vendor'));
+
+        $this->actingAs($admin)
+            ->patch(route('admin.stores.activate', $store))
+            ->assertSessionHasNoErrors();
+        $this->patch(route('admin.products.activate', $product))
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue(Product::query()->availableForPurchase()->whereKey($product->id)->exists());
+        $this->get(route('products.show', $product->slug))
+            ->assertOk()
+            ->assertSee($product->name);
     }
 
     public function test_customer_can_resubmit_an_application_after_updating_requested_information(): void
@@ -169,10 +303,10 @@ class VendorApplicationTest extends TestCase
             ])
             ->assertRedirect(route('customer.vendor-application.create'));
 
-        $privateAttachment = \App\Models\VendorApplicationAttachment::query()
+        $privateAttachment = VendorApplicationAttachment::query()
             ->where('visibility', 'private')
             ->firstOrFail();
-        $publicAttachment = \App\Models\VendorApplicationAttachment::query()
+        $publicAttachment = VendorApplicationAttachment::query()
             ->where('visibility', 'public')
             ->firstOrFail();
         Storage::disk('vendor_private')->assertExists($privateAttachment->path);
@@ -196,7 +330,7 @@ class VendorApplicationTest extends TestCase
 
         $this->assertNotNull($privateAttachment->fresh()->replaced_by);
         Storage::disk('vendor_private')->assertExists($previousPrivatePath);
-        $privateAttachment = \App\Models\VendorApplicationAttachment::query()
+        $privateAttachment = VendorApplicationAttachment::query()
             ->where('visibility', 'private')
             ->whereNull('replaced_by')
             ->firstOrFail();

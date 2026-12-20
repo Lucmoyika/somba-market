@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">{{ __('Administration') }}</p>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-orange-700">{{ __('Administration') }}</p>
             <h1 class="mt-2 text-2xl font-extrabold text-slate-950 dark:text-white">{{ __('Produits') }}</h1>
             <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ __('Contrôlez les produits réels soumis au catalogue public.') }}</p>
         </div>
@@ -19,6 +19,26 @@
                 {{ $message }}
             </div>
         @enderror
+
+        <form method="GET" action="{{ route('admin.products.index') }}" class="sombra-card mb-5 grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_220px_auto_auto] sm:items-end">
+            <div>
+                <label for="product-search" class="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('Search') }}</label>
+                <input id="product-search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Search products by name, SKU or store') }}" class="sombra-input w-full">
+            </div>
+            <div>
+                <label for="product-status" class="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('Status') }}</label>
+                <select id="product-status" name="status" class="sombra-input w-full">
+                    <option value="">{{ __('All product statuses') }}</option>
+                    <option value="draft" @selected(($filters['status'] ?? '') === 'draft')>{{ __('Brouillon') }}</option>
+                    <option value="active" @selected(($filters['status'] ?? '') === 'active')>{{ __('Publié') }}</option>
+                    <option value="archived" @selected(($filters['status'] ?? '') === 'archived')>{{ __('Archivé') }}</option>
+                </select>
+            </div>
+            <button type="submit" class="sombra-btn-primary justify-center rounded-xl">{{ __('Filter') }}</button>
+            @if (($filters['search'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
+                <a href="{{ route('admin.products.index') }}" class="sombra-btn-secondary justify-center rounded-xl">{{ __('Clear filters') }}</a>
+            @endif
+        </form>
 
         <section class="sombra-card overflow-hidden">
             <div class="overflow-x-auto">

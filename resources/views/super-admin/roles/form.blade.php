@@ -53,7 +53,7 @@
                         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             @foreach ($permissions as $permission)
                                 <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
-                                    <input type="checkbox" name="permissions[]" value="{{ $permission->id }}" @checked(in_array($permission->id, $selectedPermissionIds)) class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    <input type="checkbox" name="permissions[]" value="{{ $permission->id }}" @checked(in_array($permission->id, $selectedPermissionIds)) class="mt-0.5 rounded border-slate-300 text-orange-600 focus:ring-orange-500">
                                     <span class="text-slate-700 dark:text-slate-200">{{ __($permission->name) }}</span>
                                 </label>
                             @endforeach
@@ -62,7 +62,7 @@
                 @endforeach
 
                 <div class="flex flex-wrap gap-3">
-                    <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">{{ $role ? __('Save permissions') : __('Create role') }}</button>
+                    <button type="submit" class="sombra-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold">{{ $role ? __('Save permissions') : __('Create role') }}</button>
                     <a href="{{ route('super-admin.roles.index') }}" class="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{{ __('Cancel') }}</a>
                 </div>
             </form>
@@ -77,7 +77,7 @@
                         @csrf
                         <label for="member-email" class="sr-only">{{ __('Email') }}</label>
                         <input id="member-email" name="email" type="email" required data-confirm-detail="{{ __('Email') }}" class="sombra-input min-w-0 flex-1 rounded-xl" placeholder="{{ __('Existing account email') }}">
-                        <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">{{ __('Assign role') }}</button>
+                        <button type="submit" class="sombra-btn-primary rounded-xl px-4 py-2 text-sm font-semibold">{{ __('Assign role') }}</button>
                     </form>
 
                     <div class="overflow-x-auto">

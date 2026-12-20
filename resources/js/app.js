@@ -544,6 +544,37 @@ Alpine.data('autoLocation', (hasLocation = false) => ({
     },
 }));
 
+Alpine.data('storeLocationPicker', () => ({
+    isLocating: false,
+    message: '',
+
+    locate() {
+        this.message = '';
+
+        if (!navigator.geolocation) {
+            this.message = this.$el.dataset.unavailableMessage;
+            return;
+        }
+
+        this.isLocating = true;
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) => {
+                this.$refs.latitude.value = coords.latitude.toFixed(7);
+                this.$refs.longitude.value = coords.longitude.toFixed(7);
+                this.message = this.$el.dataset.successMessage;
+                this.isLocating = false;
+            },
+            (error) => {
+                this.message = error.code === error.PERMISSION_DENIED
+                    ? this.$el.dataset.deniedMessage
+                    : this.$el.dataset.unavailableMessage;
+                this.isLocating = false;
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+        );
+    },
+}));
+
 Alpine.data('serviceRequestMode', (initialMode) => ({
     mode: initialMode,
 }));

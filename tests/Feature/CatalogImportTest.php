@@ -44,6 +44,16 @@ class CatalogImportTest extends TestCase
         Category::create(['name' => 'Grocery', 'slug' => 'grocery', 'is_active' => true]);
     }
 
+    public function test_vendor_can_add_a_product_manually_from_the_catalog_import_page(): void
+    {
+        $this->actingAs($this->vendorUser)
+            ->get(route('vendor.catalog-imports.index'))
+            ->assertOk()
+            ->assertSee(__('No catalog file yet?'))
+            ->assertSee(__('Add one product manually'))
+            ->assertSee('href="'.route('vendor.products.create').'"', false);
+    }
+
     public function test_csv_preview_imports_products_as_moderation_drafts(): void
     {
         $file = UploadedFile::fake()->createWithContent(
@@ -104,7 +114,7 @@ class CatalogImportTest extends TestCase
     public function test_xlsx_files_are_parsed_into_a_validated_preview(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'somba-catalog-');
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $spreadsheet->getActiveSheet()->fromArray([
             ['name', 'slug', 'description', 'sku', 'price', 'currency', 'stock', 'category_slug'],
             ['Honey', 'local-honey', 'Local honey', 'HON-1', '50.00', 'CDF', 4, 'grocery'],

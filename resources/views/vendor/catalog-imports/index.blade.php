@@ -13,29 +13,47 @@
             @endif
 
             <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <h1 class="text-lg font-semibold">{{ __('Preview a CSV, XLSX or JSON catalog') }}</h1>
-                <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                    {{ __('Required columns/keys: name, description, price, currency, stock, category_slug. Optional: slug and sku. Maximum 500 rows and 5 MB. Products are always imported as drafts and require administrator moderation.') }}
-                </p>
-                <form method="POST" action="{{ route('vendor.catalog-imports.preview') }}" enctype="multipart/form-data" class="mt-5 grid gap-4 md:grid-cols-3">
-                    @csrf
-                    <label class="text-sm font-medium">
-                        {{ __('Store') }}
-                        <select name="store_id" required class="sombra-input mt-1 w-full rounded-xl">
-                            <option value="">{{ __('Choose a store') }}</option>
-                            @foreach ($stores as $store)
-                                <option value="{{ $store->id }}">{{ $store->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label class="text-sm font-medium">
-                        {{ __('Catalog file') }}
-                        <input type="file" name="file" accept=".csv,.txt,.xlsx,.json" required class="sombra-input mt-1 w-full rounded-xl">
-                    </label>
-                    <div class="flex items-end">
-                        <button @disabled($stores->isEmpty()) class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{{ __('Validate and preview') }}</button>
+                <div class="grid gap-6 lg:grid-cols-3">
+                    <div class="lg:col-span-2">
+                        <h1 class="text-lg font-semibold">{{ __('Preview a CSV, XLSX or JSON catalog') }}</h1>
+                        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                            {{ __('Required columns/keys: name, description, price, currency, stock, category_slug. Optional: slug and sku. Maximum 500 rows and 5 MB. Products are always imported as drafts and require administrator moderation.') }}
+                        </p>
+                        <form method="POST" action="{{ route('vendor.catalog-imports.preview') }}" enctype="multipart/form-data" class="mt-5 grid gap-4 md:grid-cols-3">
+                            @csrf
+                            <label class="text-sm font-medium">
+                                {{ __('Store') }}
+                                <select name="store_id" required class="sombra-input mt-1 w-full rounded-xl">
+                                    <option value="">{{ __('Choose a store') }}</option>
+                                    @foreach ($stores as $store)
+                                        <option value="{{ $store->id }}">{{ $store->name }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <label class="text-sm font-medium">
+                                {{ __('Catalog file') }}
+                                <input type="file" name="file" accept=".csv,.txt,.xlsx,.json" required class="sombra-input mt-1 w-full rounded-xl">
+                            </label>
+                            <div class="flex items-end">
+                                <button @disabled($stores->isEmpty()) class="sombra-btn-primary rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{{ __('Validate and preview') }}</button>
+                            </div>
+                        </form>
                     </div>
-                </form>
+                    <aside class="flex flex-col items-start rounded-2xl border border-orange-100 bg-orange-50/70 p-5 dark:border-orange-900/50 dark:bg-orange-950/30">
+                        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-800 dark:bg-orange-900/60 dark:text-orange-200" aria-hidden="true">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                            </svg>
+                        </span>
+                        <h2 class="mt-4 font-bold text-slate-900 dark:text-white">{{ __('No catalog file yet?') }}</h2>
+                        <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{{ __('Add a product manually instead. It will remain a draft until administrator moderation.') }}</p>
+                        @if ($stores->isEmpty())
+                            <a href="{{ route('vendor.stores.create') }}" class="sombra-btn-primary mt-4 rounded-xl px-4 py-2.5 text-sm font-semibold">{{ __('Create a store first') }}</a>
+                        @else
+                            <a href="{{ route('vendor.products.create') }}" class="sombra-btn-primary mt-4 rounded-xl px-4 py-2.5 text-sm font-semibold">{{ __('Add one product manually') }}</a>
+                        @endif
+                    </aside>
+                </div>
             </section>
 
             @if ($preview)
@@ -92,7 +110,7 @@
                 <h2 class="text-lg font-semibold">{{ __('Recent catalog imports') }}</h2>
                 <div class="mt-4 divide-y divide-slate-200 dark:divide-slate-800">
                     @forelse ($imports as $import)
-                        <a href="{{ route('vendor.catalog-imports.index', ['import' => $import->id]) }}" class="flex flex-wrap justify-between gap-2 py-3 text-sm hover:text-indigo-600">
+                        <a href="{{ route('vendor.catalog-imports.index', ['import' => $import->id]) }}" class="flex flex-wrap justify-between gap-2 py-3 text-sm hover:text-orange-700">
                             <span>#{{ $import->id }} · {{ $import->store->name }} · {{ strtoupper($import->format) }} · {{ $import->row_count }} {{ __('rows') }}</span>
                             <span>{{ __(ucfirst($import->status)) }} · {{ $import->created_at->format('Y-m-d H:i') }}</span>
                         </a>

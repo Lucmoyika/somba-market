@@ -159,6 +159,8 @@ Route::middleware([
         ->name('admin.')
         ->group(function () {
             Route::get('/dashboard', AdminDashboardController::class)->middleware('permission:vendors.view')->name('dashboard');
+            Route::get('/notifications', [MarketplaceNotificationController::class, 'index'])->middleware('permission:stores.moderate')->name('notifications.index');
+            Route::post('/notifications/{notification}/read', [MarketplaceNotificationController::class, 'read'])->middleware('permission:stores.moderate')->name('notifications.read');
             Route::resource('categories', AdminCategoryController::class)->except('show')->middleware('permission:catalog.categories.manage');
             Route::get('/stores', [AdminStoreController::class, 'index'])->middleware('permission:stores.moderate')->name('stores.index');
             Route::patch('/stores/{store}/activate', [AdminStoreController::class, 'activate'])->middleware('permission:stores.moderate')->name('stores.activate');

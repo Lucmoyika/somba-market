@@ -28,7 +28,7 @@
                     <input id="email" name="email" type="email" value="{{ old('email') }}" required data-confirm-detail="{{ __('Email') }}"
                         class="sombra-input min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700"
                         placeholder="{{ __('Existing account email') }}">
-                    <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                    <button type="submit" class="sombra-btn-primary rounded-xl px-4 py-2 text-sm font-semibold">
                         {{ __('Grant access') }}
                     </button>
                 </form>

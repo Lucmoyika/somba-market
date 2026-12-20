@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Notifications\StorePendingReviewNotification;
 use Tests\TestCase;
 
 class AdminCatalogModerationTest extends TestCase
@@ -250,6 +251,64 @@ class AdminCatalogModerationTest extends TestCase
             ->assertOk()
             ->assertSee('Produits')
             ->assertSee('Contrôlez les produits réels soumis au catalogue public.');
+    }
+
+    public function test_admin_can_filter_stores_and_products_by_status(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $pendingStore = $this->makeStore(Vendor::STATUS_ACTIVE, Store::STATUS_PENDING);
+        $pendingStore->update(['name' => 'Boutique à vérifier']);
+        $activeStore = $this->makeStore(Vendor::STATUS_ACTIVE, Store::STATUS_ACTIVE);
+        $activeStore->update(['name' => 'Boutique déjà active']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.stores.index', ['status' => Store::STATUS_PENDING]))
+            ->assertOk()
+            ->assertSee($pendingStore->name)
+            ->assertDontSee($activeStore->name);
+
+        $category = $this->makeCategory(true);
+        $draftProduct = $this->makeProduct($pendingStore, $category);
+        $activeProduct = $this->makeProduct($activeStore, $category);
+        $draftProduct->update(['name' => 'Article brouillon']);
+        $activeProduct->update(['name' => 'Article publié', 'status' => Product::STATUS_ACTIVE]);
+
+        $this->get(route('admin.products.index', ['status' => Product::STATUS_DRAFT]))
+            ->assertOk()
+            ->assertSee($draftProduct->name)
+            ->assertDontSee($activeProduct->name);
+    }
+
+    public function test_admin_can_open_and_read_idempotently_backfilled_store_notifications(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $store = $this->makeStore(Vendor::STATUS_ACTIVE, Store::STATUS_PENDING);
+        $store->update(['name' => 'Boutique historique en attente']);
+
+        $this->artisan('somba:notify-pending-stores')
+            ->expectsOutput('Created 1 notification(s) for pending stores.')
+            ->assertExitCode(0);
+        $this->artisan('somba:notify-pending-stores')
+            ->expectsOutput('Created 0 notification(s) for pending stores.')
+            ->assertExitCode(0);
+
+        $notification = $admin->notifications()->firstOrFail();
+        $this->assertSame(StorePendingReviewNotification::class, $notification->type);
+        $this->actingAs($admin)
+            ->withSession(['locale' => 'en'])
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('>1</span>', false);
+
+        $this->get(route('admin.notifications.index'))
+            ->assertOk()
+            ->assertSee('A store is waiting for review: Boutique historique en attente');
+
+        $this->post(route('admin.notifications.read', $notification->id))
+            ->assertRedirect(route('admin.stores.index', ['status' => Store::STATUS_PENDING]));
+        $this->assertNotNull($admin->notifications()->findOrFail($notification->id)->read_at);
     }
 
     private function makeStore(string $vendorStatus, string $storeStatus): Store

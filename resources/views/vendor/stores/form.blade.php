@@ -71,18 +71,9 @@
             @error('landmark') <p class="mt-1 text-sm text-rose-600">{{ $message }}</p> @enderror
         </div>
     </div>
-    <div class="grid gap-5 sm:grid-cols-2">
-        <div>
-            <label for="latitude" class="block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('Latitude') }}</label>
-            <input id="latitude" type="number" name="latitude" value="{{ old('latitude', $store->latitude) }}" min="-90" max="90" step="any" class="sombra-input mt-2">
-            @error('latitude') <p class="mt-1 text-sm text-rose-600">{{ $message }}</p> @enderror
-        </div>
-        <div>
-            <label for="longitude" class="block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('Longitude') }}</label>
-            <input id="longitude" type="number" name="longitude" value="{{ old('longitude', $store->longitude) }}" min="-180" max="180" step="any" class="sombra-input mt-2">
-            @error('longitude') <p class="mt-1 text-sm text-rose-600">{{ $message }}</p> @enderror
-        </div>
-        <p class="text-sm text-slate-500 dark:text-slate-400 sm:col-span-2">{{ __('Coordinates help customers find nearby stores. Leave them blank if they are not available.') }}</p>
+    <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+        <p class="mb-3 text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Precise shop location (optional)') }}</p>
+        <x-store-location-picker :latitude="$store->latitude" :longitude="$store->longitude" />
     </div>
     <div>
         <label for="address" class="block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('Address') }}</label>

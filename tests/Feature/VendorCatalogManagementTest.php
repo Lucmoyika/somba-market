@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Notifications\StorePendingReviewNotification;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -25,6 +26,8 @@ class VendorCatalogManagementTest extends TestCase
     public function test_vendor_can_create_and_update_owned_stores_for_admin_review(): void
     {
         [$user, $vendor] = $this->makeVendor();
+        $reviewer = User::factory()->create();
+        $reviewer->assignRole('admin');
         $category = $this->makeCategory();
         $category->update(['is_store_category' => true]);
 
@@ -47,8 +50,12 @@ class VendorCatalogManagementTest extends TestCase
         $this->assertSame('marche-de-goma', $store->slug);
         $this->assertSame('-1.6792000', $store->latitude);
         $this->assertSame('29.2228000', $store->longitude);
+        $notification = $reviewer->notifications()->firstOrFail();
+        $this->assertSame(StorePendingReviewNotification::class, $notification->type);
+        $this->assertSame($store->id, $notification->data['store_id']);
 
         $store->update(['status' => Store::STATUS_ACTIVE]);
+        $notification->markAsRead();
 
         $this->actingAs($user)
             ->put(route('vendor.stores.update', $store), [
@@ -71,6 +78,13 @@ class VendorCatalogManagementTest extends TestCase
             'latitude' => '-1.6800000',
             'longitude' => '29.2200000',
         ]);
+        $this->assertSame(2, $reviewer->notifications()->count());
+        $this->actingAs($user)
+            ->get(route('vendor.stores.edit', $store))
+            ->assertOk()
+            ->assertSee(__('Use my current location'))
+            ->assertSee('type="hidden" name="latitude"', false)
+            ->assertDontSee('type="number" name="latitude"', false);
     }
 
     public function test_store_coordinates_must_be_within_valid_ranges(): void

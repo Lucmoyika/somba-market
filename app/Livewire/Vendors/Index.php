@@ -44,6 +44,18 @@ class Index extends Component
 
     public function mount(): void
     {
+        $status = request()->query('status');
+        if (is_string($status) && in_array($status, [
+            Vendor::STATUS_PENDING,
+            Vendor::STATUS_UNDER_REVIEW,
+            Vendor::STATUS_NEEDS_INFORMATION,
+            Vendor::STATUS_REJECTED,
+            Vendor::STATUS_ACTIVE,
+            Vendor::STATUS_SUSPENDED,
+        ], true)) {
+            $this->status = $status;
+        }
+
         $this->resetForm();
     }
 

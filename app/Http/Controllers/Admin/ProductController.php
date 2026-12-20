@@ -8,20 +8,39 @@ use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
     public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in([
+                Product::STATUS_DRAFT,
+                Product::STATUS_ACTIVE,
+                Product::STATUS_ARCHIVED,
+            ])],
+        ]);
+        $search = trim($filters['search'] ?? '');
+
         $products = Product::query()
             ->where('is_demo', false)
             ->with(['store.vendor', 'category'])
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($productQuery) use ($search): void {
+                    $productQuery->where('name', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%")
+                        ->orWhereHas('store', fn ($storeQuery) => $storeQuery->where('name', 'like', "%{$search}%"));
+                });
+            })
             ->orderByRaw("CASE status WHEN 'draft' THEN 0 WHEN 'active' THEN 1 ELSE 2 END")
             ->latest()
             ->paginate(PaginationSize::fromRequest($request))
             ->withQueryString();
 
-        return view('admin.products.index', compact('products'));
+        return view('admin.products.index', compact('products', 'filters'));
     }
 
     public function activate(Product $product): RedirectResponse

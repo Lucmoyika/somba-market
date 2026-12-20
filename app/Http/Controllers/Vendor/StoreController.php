@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Vendor;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Store;
+use App\Services\StoreReviewNotificationService;
 use App\Support\PaginationSize;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
 
 class StoreController extends Controller
 {
+    public function __construct(private readonly StoreReviewNotificationService $storeNotifications) {}
+
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', Store::class);
@@ -61,11 +64,12 @@ class StoreController extends Controller
         ]);
 
         $vendor = $request->user()->vendor;
-        $vendor->stores()->create([
+        $store = $vendor->stores()->create([
             ...$validated,
             'slug' => $this->uniqueSlug($validated['name']),
             'status' => Store::STATUS_PENDING,
         ]);
+        $this->storeNotifications->notifyPendingStore($store);
 
         return redirect()
             ->route('vendor.stores.index')
@@ -106,6 +110,7 @@ class StoreController extends Controller
         $validated['slug'] = $this->uniqueSlug($validated['name'], $store);
         $validated['status'] = Store::STATUS_PENDING;
         $store->update($validated);
+        $this->storeNotifications->notifyPendingStore($store);
 
         return redirect()
             ->route('vendor.stores.index')
@@ -151,7 +156,7 @@ class StoreController extends Controller
             ->where('is_active', true)
             ->where(function ($query) use ($selectedCategoryId): void {
                 $query->where('is_store_category', true)
-                    ->when($selectedCategoryId !== null, fn ($categoryQuery) => $categoryQuery->orWhereKey($selectedCategoryId));
+                    ->when($selectedCategoryId !== null, fn ($categoryQuery) => $categoryQuery->orWhere('id', $selectedCategoryId));
             })
             ->orderBy('name')
             ->get(['id', 'name']);

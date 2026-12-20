@@ -81,7 +81,7 @@
                             <input name="note" maxlength="2000" class="sombra-input mt-1 w-full rounded-xl">
                         </label>
                         <div class="md:col-span-4">
-                            <button class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">{{ __('Save pending settlement') }}</button>
+                            <button class="sombra-btn-primary rounded-xl px-4 py-2 text-sm font-semibold">{{ __('Save pending settlement') }}</button>
                         </div>
                     </form>
                 </section>
@@ -129,7 +129,7 @@
                             <input name="note" maxlength="2000" class="sombra-input mt-1 w-full rounded-xl">
                         </label>
                         <div class="md:col-span-4">
-                            <button class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">{{ __('Save pending settlement') }}</button>
+                            <button class="sombra-btn-primary rounded-xl px-4 py-2 text-sm font-semibold">{{ __('Save pending settlement') }}</button>
                         </div>
                     </form>
                 </section>
@@ -254,7 +254,7 @@
                                 <label class="text-xs">{{ __('Items refunded') }}<input name="item_amount" type="number" min="0" step="0.01" value="0.00" required data-confirm-detail="{{ __('Items refunded') }}" class="sombra-input mt-1 w-full rounded-lg"></label>
                                 <label class="text-xs">{{ __('Delivery refunded') }}<input name="delivery_amount" type="number" min="0" step="0.01" value="0.00" required data-confirm-detail="{{ __('Delivery refunded') }}" class="sombra-input mt-1 w-full rounded-lg"></label>
                                 <label class="text-xs">{{ __('Reason') }}<input name="reason" maxlength="2000" required data-confirm-detail="{{ __('Reason') }}" class="sombra-input mt-1 w-full rounded-lg"></label>
-                                <button @disabled(!$snapshot || $snapshot->commission_rate === null) class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 md:col-span-5">{{ __('Create pending refund') }}</button>
+                                <button @disabled(!$snapshot || $snapshot->commission_rate === null) class="sombra-btn-primary rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50 md:col-span-5">{{ __('Create pending refund') }}</button>
                             </form>
                         @empty
                             <p class="text-sm text-slate-500">{{ __('No verified paid orders are available for refund.') }}</p>
